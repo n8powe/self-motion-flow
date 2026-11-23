@@ -13,6 +13,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from renderer import render_scene
 from compact import json_write
+from placement import repair
 from trajectories import extend_scene
 from worlds import make_scene, configure
 
@@ -41,7 +42,21 @@ def generate(args):
     split_id = ["train", "validation", "test"].index(args.split)
     for index in range(10 * args.scenes + 10):
         seed = int(np.random.SeedSequence([args.seed, split_id, index]).generate_state(1)[0])
-        scene = make_scene(seed, args.split, index, args.frames)
+        trace={}
+        scene = make_scene(seed, args.split, index, args.frames, placement_trace=trace)
+        after_near=len(scene["diverse_objects"])
+        def log_candidate(reason):
+            if args.config!="v2":return
+            record=dict(index=index,seed=seed,version="fixed",world=scene["world_type"],
+                        room_area=scene["room_dimensions"][0]*scene["room_dimensions"][1],
+                        requested=trace["requested"],after_near=after_near,
+                        after_overlap=scene.get("realized_parameters",{}).get("clutter_count",0),
+                        accepted=int(not reason),reason=reason,visible_fraction=scene.get("visible_clutter_fraction",""))
+            csv_path=stage/"placement_candidates.csv"
+            with csv_path.open("a",newline="") as f:
+                writer=csv.DictWriter(f,list(record))
+                if f.tell()==0:writer.writeheader()
+                writer.writerow(record)
         parent_path = stage / scene["id"]
         temporary = tempfile.TemporaryDirectory(dir=stage,prefix="staging_") if args.config=="v2" else nullcontext(str(parent_path))
         with temporary as tmp:
@@ -57,9 +72,11 @@ def generate(args):
                                    walk_speed=args.walk_speed, gaze_pitch=args.gaze_pitch,
                                    spin_override=args.target_spin_deg_s, frames=args.frames, storage="compact-v2", precision_trial=args.precision_trial)
                     scene["mesh_recipe"] = "generator/renderer.py shape(); generator/worlds.py; use boxes, diverse_objects, target family, mesh seeds, scales and rotations in this record"
-                    sampled = dict(clutter_count=len(scene["diverse_objects"]),target_speed_m_s=scene["target_speed_m_s"],
-                                   target_spin_deg_s=spin,camera_speed_m_s=scene["camera_speed_m_s"])
-                    scene.update(requested_parameters=sampled.copy(),realized_parameters=sampled.copy())
+                    scene["target_spin_deg_s"]=spin
+                    reason=repair(scene,trace["requested"],conditions,args.p_view)
+                    if reason: raise ValueError("Invalid world/camera: "+reason)
+                    spin=scene["target_spin_deg_s"]
+                    options.update(p_view=args.p_view,placement_policy="view-aware-v1")
                 configure(scene, args.config, args.reference_size, not args.no_shadows, spin, conditions, options)
                 json_write(directory / "scene.json",scene)
                 render_scene(scene, directory, conditions=conditions)
@@ -74,9 +91,11 @@ def generate(args):
             if (directory / "rejected.json").exists():
                 rejected = json.loads((directory / "rejected.json").read_text())["reason"]
                 reason = rejected["reason"] if isinstance(rejected, dict) else rejected
+                log_candidate(reason)
                 rejection_counts[reason] = rejection_counts.get(reason, 0) + 1
                 (stage / "rejection_counts.json").write_text(json.dumps(rejection_counts, indent=2))
                 continue
+            log_candidate("")
             if args.config=="v2":
                 directory.rename(parent_path)
                 directory = parent_path
@@ -134,7 +153,9 @@ if __name__ == "__main__":
     parser.add_argument("--walk-speed", type=float, nargs=2, default=[0.8,2.])
     parser.add_argument("--gaze-pitch", type=float, default=-15.)
     parser.add_argument("--precision-trial",action="store_true",help="Compare float16 depth against reference during compact self-check")
+    parser.add_argument("--p-view",type=float,default=.7,help="Probability of frame-zero frustum placement per clutter mesh")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
+    if not 0<=args.p_view<=1: parser.error("p-view must be in [0,1]")
     args.flow_steps = sorted(set(map(int,(args.flow_steps or ("1" if args.config=="v1" else "1,3,9")).split(","))))
     if min(args.flow_steps)!=1 or args.fps<1 or args.kappa<0 or not 0<args.walk_speed[0]<=args.walk_speed[1] or not 0<=args.fixation_eccentricity[0]<=args.fixation_eccentricity[1]<45 or args.fixation_min_distance<=0 or abs(args.gaze_pitch)>=90:
         parser.error("Invalid motion parameters")

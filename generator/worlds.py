@@ -32,7 +32,7 @@ def project(scene, points, frame, size):
     return (np.stack([f * local[..., 0] / safe + size / 2 - 0.5, -f * local[..., 1] / safe + size / 2 - 0.5], axis=-1), depth)
 
 
-def make_scene(seed, split, j, frames):
+def make_scene(seed, split, j, frames, *, placement_trace=None):
     g = np.random.default_rng(seed)
     open_floor = j % 4 == 0
     w, l, h = np.exp(g.uniform(np.log([2, 3, 2.5]), np.log([25, 40, 12])))
@@ -47,6 +47,8 @@ def make_scene(seed, split, j, frames):
     items = []
     family = ['blob', 'jagged', 'thin', 'layered'][j // 4 % 4]
     number = int(g.choice([0, 2, 5, 10, 20, 35]))
+    if placement_trace is not None:
+        placement_trace["requested"] = number
     for k in range(number):
         d = np.exp(g.uniform(np.log(0.15), np.log(min(w, l) * 0.4)))
         size = d * g.uniform(0.4, 1.8, 3)

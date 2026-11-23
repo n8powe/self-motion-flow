@@ -2,6 +2,7 @@
 import argparse
 import csv
 import json
+import shutil
 from pathlib import Path
 import zipfile
 
@@ -64,7 +65,11 @@ def main(root,out):
     if len(quant)==3:
         for key,counts in dict(test_matched=(1000,0,0),fixation_test_matched=(0,500,0),val_matched=(200,0,0),train_matched=(0,0,10000),core=(1200,500,10000),benchmark=(1200,500,0),mini=(50,10,300)).items():
             sizes[key]=(sum(n*quant[group] for n,group in zip(counts,["test","fixation","train"]))/1e9).tolist()
-    summary=dict(parents=len(rows),worlds=sorted({r["world"] for r in rows}),density=reports,projection_GB_median_p90=sizes)
+    free=shutil.disk_usage(root).free/1e9
+    caps=dict(core=120,benchmark=40,mini=5)
+    cap_checks={key:dict(cap_GB=limit,median_within=sizes[key][0]<=limit,p90_within=sizes[key][1]<=limit)
+                for key,limit in caps.items() if key in sizes}
+    summary=dict(free_GB=free,current_budget_GB=free-15,cap_checks=cap_checks,parents=len(rows),worlds=sorted({r["world"] for r in rows}),density=reports,projection_GB_median_p90=sizes)
     for d in ["float16","float32"]:
         summary[d]=dict(passed=sum(r[d+"_pass"] for r in rows),max_px=max(r[d+"_max_px"] for r in rows),
                         worst_field_p999_px=max(r[d+"_worst_p999_px"] for r in rows),

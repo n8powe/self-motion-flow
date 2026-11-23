@@ -161,6 +161,7 @@ def repair(s,requested,conditions,p_view):
             return "target-placement-exhausted:"+structural_failures.most_common(1)[0][0]
         raise RuntimeError("Target retries exhausted solely on a nonstructural constraint; inspect this candidate")
     retained=[]; objects=[]; events=[]
+    near_survivors=len(s["diverse_objects"])
     specs=list(s["diverse_objects"])
     while len(specs)<requested:
         i=len(specs)
@@ -199,7 +200,7 @@ def repair(s,requested,conditions,p_view):
     s["diverse_objects"]=retained
     s["instance_mapping"]={"-1":"room/floor","0":"target",**{str(i+1):f"diverse_objects[{i}]" for i in range(len(objects))}}
     fraction,_=visible(s,walls+objects+[target])
-    s.update(placement_policy="view-aware-v1",p_view=p_view,requested_parameters=original,
+    s.update(placement_policy="view-aware-v1",p_view=p_view,after_near_camera_count=near_survivors,requested_parameters=original,
              realized_parameters=dict(clutter_count=len(objects),target_speed_m_s=s["target_speed_m_s"],target_spin_deg_s=s["target_spin_deg_s"],
              target_center=s["target"]["center"],target_step=s["object_translation_per_frame"],camera_speed_m_s=s["camera_speed_m_s"]),
              placement_events=events,retry_counts=dict(retries),drops=requested-len(objects),visible_clutter_fraction=fraction,

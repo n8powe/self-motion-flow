@@ -1,0 +1,21 @@
+{
+  "phase1b_render_only": {
+    "test": {
+      "n": 20,
+      "mean_seconds": 24.417299999998068,
+      "p90_seconds": 27.606599999999165
+    },
+    "fixation": {
+      "n": 20,
+      "mean_seconds": 23.399350000001142,
+      "p90_seconds": 25.496799999981892
+    },
+    "train": {
+      "n": 20,
+      "mean_seconds": 6.515500000005704,
+      "p90_seconds": 7.20769999998156
+    }
+  },
+  "sequential_render_hours": 29.487620833348693,
+  "free_GB": 172.863619072
+}

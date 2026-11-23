@@ -1,0 +1,278 @@
+[
+  {
+    "k": 1,
+    "region": "background",
+    "parents": 60,
+    "pixels": 166439417,
+    "best_shift": [
+      0,
+      0
+    ],
+    "zero_flow_mae": 0.019912104710707753,
+    "geometric_mae": 0.004678806068915943,
+    "dx": -0.0038640064423689662,
+    "dy": 5.091217395503936e-05,
+    "distance_px": 0.0038643418373800345,
+    "positive_curvature": true,
+    "within_005_px": true,
+    "parent_weighted_fit": {
+      "dx": -0.003246784176629586,
+      "dy": -0.0006293087526522915,
+      "distance_px": 0.003307209850580553,
+      "positive_curvature": true
+    }
+  },
+  {
+    "k": 1,
+    "region": "rotating",
+    "parents": 32,
+    "pixels": 328953,
+    "best_shift": [
+      0,
+      0
+    ],
+    "zero_flow_mae": 0.042517463409415736,
+    "geometric_mae": 0.005575928657570312,
+    "dx": 0.0007655351534201038,
+    "dy": 0.004283611997651203,
+    "distance_px": 0.004351479727350602,
+    "positive_curvature": true,
+    "within_005_px": true,
+    "parent_weighted_fit": {
+      "dx": -0.0038401872814981283,
+      "dy": 0.014686145203934407,
+      "distance_px": 0.015179917631793183,
+      "positive_curvature": true
+    }
+  },
+  {
+    "k": 1,
+    "region": "stationary",
+    "parents": 45,
+    "pixels": 391797,
+    "best_shift": [
+      0,
+      0
+    ],
+    "zero_flow_mae": 0.03944071691695376,
+    "geometric_mae": 0.005639926094404407,
+    "dx": -0.0018010386237456428,
+    "dy": 0.004064303828635305,
+    "distance_px": 0.004445481496495425,
+    "positive_curvature": true,
+    "within_005_px": true,
+    "parent_weighted_fit": {
+      "dx": -0.010759156180741653,
+      "dy": 0.011950061550330765,
+      "distance_px": 0.016079907113484365,
+      "positive_curvature": true
+    }
+  },
+  {
+    "k": 1,
+    "region": "translating",
+    "parents": 46,
+    "pixels": 395523,
+    "best_shift": [
+      0,
+      0
+    ],
+    "zero_flow_mae": 0.06067519254598392,
+    "geometric_mae": 0.006317580021225039,
+    "dx": -0.0038032070241223333,
+    "dy": 0.003821350961057175,
+    "distance_px": 0.005391391920080198,
+    "positive_curvature": true,
+    "within_005_px": true,
+    "parent_weighted_fit": {
+      "dx": 0.02216948356964367,
+      "dy": 0.013855768636182594,
+      "distance_px": 0.0261432271581785,
+      "positive_curvature": true
+    }
+  },
+  {
+    "k": 3,
+    "region": "background",
+    "parents": 60,
+    "pixels": 140354064,
+    "best_shift": [
+      0,
+      0
+    ],
+    "zero_flow_mae": 0.04226390499552594,
+    "geometric_mae": 0.00592612011958813,
+    "dx": -0.0025045131223828277,
+    "dy": -0.00017649539834915082,
+    "distance_px": 0.0025107243189618025,
+    "positive_curvature": true,
+    "within_005_px": true,
+    "parent_weighted_fit": {
+      "dx": -0.001816183177429478,
+      "dy": -0.00026802673949435717,
+      "distance_px": 0.0018358539340213892,
+      "positive_curvature": true
+    }
+  },
+  {
+    "k": 3,
+    "region": "rotating",
+    "parents": 30,
+    "pixels": 278160,
+    "best_shift": [
+      0,
+      0
+    ],
+    "zero_flow_mae": 0.08035562786123739,
+    "geometric_mae": 0.006804594863032874,
+    "dx": 0.0004652164244200658,
+    "dy": 0.00045126974237142184,
+    "distance_px": 0.0006481286152687291,
+    "positive_curvature": true,
+    "within_005_px": true,
+    "parent_weighted_fit": {
+      "dx": 0.009349870740573635,
+      "dy": 0.010475765109278602,
+      "distance_px": 0.014041429325044295,
+      "positive_curvature": true
+    }
+  },
+  {
+    "k": 3,
+    "region": "stationary",
+    "parents": 43,
+    "pixels": 326174,
+    "best_shift": [
+      0,
+      0
+    ],
+    "zero_flow_mae": 0.07588580821729032,
+    "geometric_mae": 0.006500864121949455,
+    "dx": -0.004603389804870597,
+    "dy": 6.525134904397279e-05,
+    "distance_px": 0.004603852238521411,
+    "positive_curvature": true,
+    "within_005_px": true,
+    "parent_weighted_fit": {
+      "dx": 0.0068960106430211695,
+      "dy": 0.013487003340444838,
+      "distance_px": 0.01514774642954626,
+      "positive_curvature": true
+    }
+  },
+  {
+    "k": 3,
+    "region": "translating",
+    "parents": 44,
+    "pixels": 328485,
+    "best_shift": [
+      0,
+      0
+    ],
+    "zero_flow_mae": 0.11358192714476724,
+    "geometric_mae": 0.007878404844502753,
+    "dx": -0.006440496298196589,
+    "dy": 0.004422892719995046,
+    "distance_px": 0.00781293623291968,
+    "positive_curvature": true,
+    "within_005_px": true,
+    "parent_weighted_fit": {
+      "dx": 0.008927294692812669,
+      "dy": 0.021042540288806987,
+      "distance_px": 0.02285793280982308,
+      "positive_curvature": true
+    }
+  },
+  {
+    "k": 9,
+    "region": "background",
+    "parents": 60,
+    "pixels": 67156476,
+    "best_shift": [
+      0,
+      0
+    ],
+    "zero_flow_mae": 0.07633377888792806,
+    "geometric_mae": 0.0069203296734725046,
+    "dx": -1.1189966614465476e-05,
+    "dy": 0.0009886950744938498,
+    "distance_px": 0.0009887583960104876,
+    "positive_curvature": true,
+    "within_005_px": true,
+    "parent_weighted_fit": {
+      "dx": 0.00043837413623374325,
+      "dy": -2.9757622352201607e-05,
+      "distance_px": 0.0004393829757816485,
+      "positive_curvature": true
+    }
+  },
+  {
+    "k": 9,
+    "region": "rotating",
+    "parents": 30,
+    "pixels": 141898,
+    "best_shift": [
+      0,
+      0
+    ],
+    "zero_flow_mae": 0.11317007511550235,
+    "geometric_mae": 0.008049254027063803,
+    "dx": 0.001138661216610278,
+    "dy": 0.0026141772670034103,
+    "distance_px": 0.002851398279709416,
+    "positive_curvature": true,
+    "within_005_px": true,
+    "parent_weighted_fit": {
+      "dx": 0.013652435007165599,
+      "dy": 0.018079335858224306,
+      "distance_px": 0.022655051681674795,
+      "positive_curvature": true
+    }
+  },
+  {
+    "k": 9,
+    "region": "stationary",
+    "parents": 42,
+    "pixels": 148912,
+    "best_shift": [
+      0,
+      0
+    ],
+    "zero_flow_mae": 0.10739642524479955,
+    "geometric_mae": 0.006775845587533608,
+    "dx": -0.005630827790812193,
+    "dy": 0.0017801369688286522,
+    "distance_px": 0.005905515154292078,
+    "positive_curvature": true,
+    "within_005_px": true,
+    "parent_weighted_fit": {
+      "dx": 0.003402209492078663,
+      "dy": 0.017882220126497022,
+      "distance_px": 0.018202989481963815,
+      "positive_curvature": true
+    }
+  },
+  {
+    "k": 9,
+    "region": "translating",
+    "parents": 43,
+    "pixels": 147981,
+    "best_shift": [
+      0,
+      0
+    ],
+    "zero_flow_mae": 0.13942256922794175,
+    "geometric_mae": 0.010398023817740812,
+    "dx": -0.008853736989309588,
+    "dy": 0.016660619329014373,
+    "distance_px": 0.018867031963247325,
+    "positive_curvature": true,
+    "within_005_px": true,
+    "parent_weighted_fit": {
+      "dx": -0.0050646678560583675,
+      "dy": 0.018173344844126534,
+      "distance_px": 0.018865877220943936,
+      "positive_curvature": true
+    }
+  }
+]

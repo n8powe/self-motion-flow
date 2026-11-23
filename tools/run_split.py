@@ -13,6 +13,8 @@ import tarfile
 import time
 import uuid
 
+import numpy as np
+
 ROOT=Path(__file__).resolve().parents[1]
 BLENDER=Path("C:/Program Files/Blender Foundation/Blender 4.3/blender.exe")
 MASTER=2026112401
@@ -49,6 +51,10 @@ def validate_parent(p,split):
     if not (s["split"]==split and s["id"]==p.name and c["self_check_passed"] and
             c["scene_hash"]==s["scene_hash"] and c["config_hash"]==s["config_hash"]):
         raise ValueError(f"Parent provenance mismatch: {p}")
+    payload=dict(s)
+    stored=payload.pop("scene_hash")
+    if hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest()!=stored:
+        raise ValueError(f"Invalid scene hash: {p}")
     expected={"complete.json","scene.json"}
     if (p/"geometry.npz").exists():expected.add("geometry.npz")
     conditions=["stationary","translating"] if "train" in split else ["absent","stationary","translating","rotating"]
@@ -59,6 +65,29 @@ def validate_parent(p,split):
         expected.update(f"{cond}/{i:04d}.png" for i in range(s["frames"]))
     actual={x.relative_to(p).as_posix() for x in p.rglob("*") if x.is_file()}
     if expected!=actual:raise ValueError(f"Incomplete parent {p}: {actual ^ expected}")
+    size=s["reference_size"]
+    frames=s["frames"]
+    if size!=256 or s["fps"]!=90 or s["flow_steps"]!=[1,3,9]:
+        raise ValueError(f"Invalid release grid or timebase {p}")
+    for cond in conditions:
+        with np.load(p/f"cond_{cond}.npz",allow_pickle=False) as bundle:
+            depth=bundle["depth"]
+            instance=bundle["instance"]
+            if depth.shape!=(frames,size,size) or depth.dtype!=np.float32 or not np.all(np.isfinite(depth)&(depth>0)):
+                raise ValueError(f"Invalid depth {p}/{cond}")
+            if instance.shape!=depth.shape or instance.dtype!=np.uint8:
+                raise ValueError(f"Invalid instance map {p}/{cond}")
+            if not np.all((instance==255)|(instance<=len(s["diverse_objects"]))):
+                raise ValueError(f"Unknown instance ID {p}/{cond}")
+            if cond=="absent" and np.any(instance==0):
+                raise ValueError(f"Target in absent condition {p}")
+            for k in s["flow_steps"]:
+                key=f"occluded_k{k}"
+                if tuple(bundle[key+"_shape"])!=(frames-k,size,size) or bundle[key].shape!=(frames-k,(size*size+7)//8):
+                    raise ValueError(f"Invalid packed mask {p}/{cond}/{key}")
+    first=[file_hash(p/cond/"0000.png") for cond in conditions if cond!="absent"]
+    if len(set(first))!=1:
+        raise ValueError(f"Frame-zero identity failed {p}")
     for checks in c["checks"].values():
         q=checks["float32"]
         if q["max_px"]>1e-3 or q["worst_field_p999_px"]>1e-4 or q["valid_disagreements"]:
@@ -138,6 +167,8 @@ def run(a):
         done+=actual
         # Only this exact, verified direct child is reclaimed.
         if stage.resolve().parent!=root or not stage.name.startswith("stage_"):raise ValueError("Unsafe staging path")
+        if list(stage.iterdir())!=[batch]:
+            raise RuntimeError(f"Unexpected unverified data in {stage}; retaining staging")
         shutil.rmtree(stage)
         rate=(done-initial)/(time.monotonic()-started)
         row=dict(split=a.split,complete=done,total=count,parents_per_hour=rate*3600,eta_hours=(count-done)/rate/3600,

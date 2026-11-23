@@ -3,6 +3,11 @@ import json
 import math
 import time
 import shutil
+import sys
+import io
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from compact import CompactCondition, passes, atomic, json_write
 
 import bpy
 import numpy as np
@@ -310,6 +315,22 @@ def validate(s, conditions=None):
     return dict(passed=True, minimum_clearance=minimum)
 
 
+def save_geometry(path, objects):
+    vertices, triangles, instances = [], [], []
+    for obj in objects:
+        obj.data.calc_loop_triangles()
+        offset = len(vertices)
+        vertices.extend(tuple(obj.matrix_world @ v.co) for v in obj.data.vertices)
+        triangles.extend(tuple(offset+i for i in tri.vertices) for tri in obj.data.loop_triangles)
+        instances.extend([obj.get("instance",0 if obj.get("target",False) else -1)]*len(obj.data.loop_triangles))
+    buf = io.BytesIO()
+    np.savez_compressed(buf,vertices=np.asarray(vertices,np.float32),triangles=np.asarray(triangles,np.int32),
+                        instance=np.asarray(instances,np.int16))
+    if buf.tell()<1_000_000:
+        with atomic(path) as f:
+            f.write(buf.getbuffer())
+
+
 def render_scene(s, root, conditions=None):
     attached = s["generator_version"] == "v2"
     size = s["reference_size"]
@@ -322,6 +343,8 @@ def render_scene(s, root, conditions=None):
     rng = np.random.default_rng(s['seed'])
     if conditions is None:
         conditions = ['absent', 'static', 'moving'] if s['split'] == 'test' else ['static']
+    compact = s.get("storage")=="compact-v2"
+    checks = {}
     first_present = None
     started = time.monotonic()
     for condition in conditions:
@@ -397,6 +420,8 @@ def render_scene(s, root, conditions=None):
             tree, flags = bvh(objects)
             timing["bvh"] += time.perf_counter()-tick
             tick = time.perf_counter()
+            if compact and condition=="stationary" and t==0:
+                save_geometry(root/"geometry.npz",objects)
             fields.append(reference(s, t, tree, flags))
             timing["source_rays"] += time.perf_counter()-tick
             trees.append(tree)
@@ -412,6 +437,7 @@ def render_scene(s, root, conditions=None):
                 if attached and t == 0 and condition != 'absent':
                     first_present = (scene.render.filepath, fields[0])
             timing["eevee_png"] += time.perf_counter()-tick
+        bundle = CompactCondition(fields) if compact else None
         for t in range(s['frames'] - 1):
             points, Z, instance, finite = fields[t]
             mask = instance == 0
@@ -443,15 +469,26 @@ def render_scene(s, root, conditions=None):
                 valid &= ~occluded
                 if not np.isfinite(flow).all() or not np.isfinite(Z).all() or (Z <= 0).any():
                     raise ValueError('Invalid world/camera: reject; do not impute')
+                if compact:
+                    bundle.add(s,condition,t,k,flow,valid,occluded)
+                    continue
                 arrays.update({f"flow_k{k}": flow.astype("float32"), f"valid_k{k}":valid, f"occluded_k{k}":occluded})
             timing["destination_flow_visibility"] += time.perf_counter()-tick
             tick = time.perf_counter()
+            if compact:
+                continue
             np.savez_compressed(dest / f'{t:04d}_reference.npz', flow=arrays["flow_k1"], valid=arrays["valid_k1"],
                                 occluded=arrays["occluded_k1"], depth=Z.astype("float32"), occupancy=mask,
                                 K_rgb=intrinsics(s["size"],s["fov_deg"]), K_reference=intrinsics(size,s["fov_deg"]),
                                 dt=1/s.get("fps",90), **(dict(instance=instance, **arrays) if attached else
                                 dict(K_flow=intrinsics(size,s["fov_deg"]))))
             timing["write_fields"] += time.perf_counter()-tick
+        if compact:
+            checks[condition] = bundle.stats
+            if not passes(bundle.stats["float32"]):
+                json_write(root/"failed.json",dict(condition=condition,checks=checks))
+                return
+            bundle.save(root/f"cond_{condition}.npz")
     if "camera_poses" in s:
         from hashlib import sha256
         first = {c: sha256((root/c/"0000.png").read_bytes()).hexdigest()
@@ -466,5 +503,5 @@ def render_scene(s, root, conditions=None):
             mismatch = sum(int(np.any(im != images[0],axis=1).sum()) for im in images[1:])
             if mismatch:
                 raise RuntimeError(f"Frame-zero RGB mismatch: {mismatch} differing pixels")
-    (root / 'complete.json').write_text(json.dumps(dict(timing=timing, scene_hash=s['scene_hash'], generator_version=s['generator_version'], config_hash=s['config_hash'], render_settings=dict(shared_initial_rgb=attached, persistent_data=scene.render.use_persistent_data, samples=scene.eevee.taa_render_samples, motion_blur=scene.render.use_motion_blur, shadows=s['shadows'], view_transform=scene.view_settings.view_transform, display=scene.display_settings.display_device, look=scene.view_settings.look, exposure=scene.view_settings.exposure, gamma=scene.view_settings.gamma, world_color=list(scene.world.color)), conditions=conditions, wall_seconds=time.monotonic() - started, blender=bpy.app.version_string, reference='World-space triangulated BVH, source rays and destination visibility, axial Z')))
+    json_write(root / 'complete.json',dict(self_check_passed=True if compact else None,checks=checks,timing=timing, scene_hash=s['scene_hash'], generator_version=s['generator_version'], config_hash=s['config_hash'], render_settings=dict(shared_initial_rgb=attached, persistent_data=scene.render.use_persistent_data, samples=scene.eevee.taa_render_samples, motion_blur=scene.render.use_motion_blur, shadows=s['shadows'], view_transform=scene.view_settings.view_transform, display=scene.display_settings.display_device, look=scene.view_settings.look, exposure=scene.view_settings.exposure, gamma=scene.view_settings.gamma, world_color=list(scene.world.color)), conditions=conditions, wall_seconds=time.monotonic() - started, blender=bpy.app.version_string, reference='World-space triangulated BVH, source rays and destination visibility, axial Z'))
     print('PARENT_COMPLETE', s['id'], time.monotonic() - started, flush=True)

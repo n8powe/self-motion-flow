@@ -3,6 +3,8 @@
 import argparse
 import csv
 import json
+import tempfile
+from contextlib import nullcontext
 from pathlib import Path
 import sys
 
@@ -10,6 +12,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from renderer import render_scene
+from compact import json_write
 from trajectories import extend_scene
 from worlds import make_scene, configure
 
@@ -19,8 +22,7 @@ def generate(args):
     if args.split == "train" and args.moving_train:
         conditions = ["static", "moving"]
     if args.config == "v2":
-        matched = args.split == "test" or args.moving_train
-        conditions = ["absent", "stationary", "translating", "rotating"] if matched else ["stationary"]
+        conditions = ["stationary","translating"] if args.split=="train" else ["absent","stationary","translating","rotating"]
     if args.target_spin_deg_s and "rotating" not in conditions:
         conditions.append("rotating")
     destination = args.out.resolve() / args.split
@@ -31,7 +33,7 @@ def generate(args):
     stage.mkdir()
     intervals = args.frames - 1
     count = args.scenes * intervals * len(conditions)
-    raw = np.lib.format.open_memmap(stage / f"{args.split}_raw.npy", mode="w+",
+    raw = None if args.config=="v2" else np.lib.format.open_memmap(stage / f"{args.split}_raw.npy", mode="w+",
                                     dtype=np.float32, shape=(count, 3, args.reference_size, args.reference_size))
     rows = []
     rejection_counts = {}
@@ -40,37 +42,53 @@ def generate(args):
     for index in range(10 * args.scenes + 10):
         seed = int(np.random.SeedSequence([args.seed, split_id, index]).generate_state(1)[0])
         scene = make_scene(seed, args.split, index, args.frames)
-        directory = stage / scene["id"]
-        directory.mkdir()
-        try:
-            spin, options = args.target_spin_deg_s or 0., None
-            if args.config == "v2":
-                spin = extend_scene(scene, args)
-                options = dict(fps=args.fps, flow_steps=args.flow_steps, camera_mode=args.camera_mode,
-                               fixation_eccentricity=args.fixation_eccentricity,
-                               fixation_min_distance=args.fixation_min_distance, kappa=args.kappa,
-                               walk_speed=args.walk_speed, gaze_pitch=args.gaze_pitch,
-                               spin_override=args.target_spin_deg_s, frames=args.frames)
-            configure(scene, args.config, args.reference_size, not args.no_shadows, spin, conditions, options)
-            (directory / "scene.json").write_text(json.dumps(scene, indent=2))
-            render_scene(scene, directory, conditions=conditions)
-        except ValueError as error:
-            if not str(error).startswith("Invalid world/camera"):
-                raise
-            (directory / "rejected.json").write_text(json.dumps({"reason": str(error)}))
-        if (directory / "rejected.json").exists():
-            rejected = json.loads((directory / "rejected.json").read_text())["reason"]
-            reason = rejected["reason"] if isinstance(rejected, dict) else rejected
-            rejection_counts[reason] = rejection_counts.get(reason, 0) + 1
-            (stage / "rejection_counts.json").write_text(json.dumps(rejection_counts, indent=2))
-            continue
+        parent_path = stage / scene["id"]
+        temporary = tempfile.TemporaryDirectory(dir=stage,prefix="staging_") if args.config=="v2" else nullcontext(str(parent_path))
+        with temporary as tmp:
+            directory = Path(tmp)
+            directory.mkdir(exist_ok=True)
+            try:
+                spin, options = args.target_spin_deg_s or 0., None
+                if args.config == "v2":
+                    spin = extend_scene(scene, args)
+                    options = dict(fps=args.fps, flow_steps=args.flow_steps, camera_mode=args.camera_mode,
+                                   fixation_eccentricity=args.fixation_eccentricity,
+                                   fixation_min_distance=args.fixation_min_distance, kappa=args.kappa,
+                                   walk_speed=args.walk_speed, gaze_pitch=args.gaze_pitch,
+                                   spin_override=args.target_spin_deg_s, frames=args.frames, storage="compact-v2", precision_trial=args.precision_trial)
+                if args.config=="v2":
+                    scene["mesh_recipe"] = "generator/renderer.py shape(); generator/worlds.py; use boxes, diverse_objects, target family, mesh seeds, scales and rotations in this record"
+                    sampled = dict(clutter_count=len(scene["diverse_objects"]),target_speed_m_s=scene["target_speed_m_s"],
+                                   target_spin_deg_s=spin,camera_speed_m_s=scene["camera_speed_m_s"])
+                    scene.update(requested_parameters=sampled.copy(),realized_parameters=sampled.copy())
+                configure(scene, args.config, args.reference_size, not args.no_shadows, spin, conditions, options)
+                json_write(directory / "scene.json",scene)
+                render_scene(scene, directory, conditions=conditions)
+            except ValueError as error:
+                if not str(error).startswith("Invalid world/camera"):
+                    raise
+                (directory / "rejected.json").write_text(json.dumps({"reason": str(error)}))
+            if (directory/"failed.json").exists():
+                with (stage/"failed_parents.jsonl").open("a") as f:
+                    print(json.dumps(dict(parent=scene["id"],diagnostic=json.loads((directory/"failed.json").read_text()))),file=f)
+                raise RuntimeError("Compact self-check failed; see failed_parents.jsonl")
+            if (directory / "rejected.json").exists():
+                rejected = json.loads((directory / "rejected.json").read_text())["reason"]
+                reason = rejected["reason"] if isinstance(rejected, dict) else rejected
+                rejection_counts[reason] = rejection_counts.get(reason, 0) + 1
+                (stage / "rejection_counts.json").write_text(json.dumps(rejection_counts, indent=2))
+                continue
+            if args.config=="v2":
+                directory.rename(parent_path)
+                directory = parent_path
         for condition in conditions:
             for frame in range(intervals):
                 name = f"{frame:04d}_reference.npz"
-                with np.load(directory / condition / name) as field:
-                    inv = 1.0 / field["depth"].astype(np.float64)
-                    raw[len(rows), :2] = field["flow"].transpose(2, 0, 1) / field["dt"]
-                    raw[len(rows), 2] = inv / inv.mean()
+                if raw is not None:
+                    with np.load(directory / condition / name) as field:
+                        inv = 1.0 / field["depth"].astype(np.float64)
+                        raw[len(rows), :2] = field["flow"].transpose(2, 0, 1) / field["dt"]
+                        raw[len(rows), 2] = inv / inv.mean()
                 h = scene.get("headings", [{}]*args.frames)[frame]
                 rows.append(dict(array_index=len(rows), parent=scene["parent"],
                                  frame=frame, condition=condition,
@@ -84,7 +102,8 @@ def generate(args):
             break
     if len(rows) != count:
         raise RuntimeError(f"Only {accepted} scenes passed the camera and visibility checks.")
-    raw.flush()
+    if raw is not None:
+        raw.flush()
     del raw
     with (stage / f"{args.split}_manifest.csv").open("w", newline="") as output:
         writer = csv.DictWriter(output, fieldnames=list(rows[0]))
@@ -115,6 +134,7 @@ if __name__ == "__main__":
     parser.add_argument("--kappa", type=float, default=8.)
     parser.add_argument("--walk-speed", type=float, nargs=2, default=[0.8,2.])
     parser.add_argument("--gaze-pitch", type=float, default=-15.)
+    parser.add_argument("--precision-trial",action="store_true",help="Compare float16 depth against reference during compact self-check")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
     args.flow_steps = sorted(set(map(int,(args.flow_steps or ("1" if args.config=="v1" else "1,3,9")).split(","))))
     if min(args.flow_steps)!=1 or args.fps<1 or args.kappa<0 or not 0<args.walk_speed[0]<=args.walk_speed[1] or not 0<=args.fixation_eccentricity[0]<=args.fixation_eccentricity[1]<45 or args.fixation_min_distance<=0 or abs(args.gaze_pitch)>=90:

@@ -171,8 +171,16 @@ def repair(s,requested,conditions,p_view):
         specs.append(spec);clutter.append(shape(spec))
     for i,(obj,spec) in enumerate(zip(clutter,specs)):
         aimed=rng.random()<p_view
+        initial_size=list(spec["size"])
         bottom=collider(obj)[0][2]-obj.location.z
         for attempt in range(21):
+            if attempt in (8,14):
+                # Keep shape and aspect ratio while giving crowded views a smaller exemplar.
+                obj.scale *= .5
+                spec["size"]=(np.asarray(spec["size"])*.5).tolist()
+                bpy.context.view_layer.update()
+                bottom=collider(obj)[0][2]-obj.location.z
+                retries["clutter-size-halved"]+=1
             if aimed:
                 center=view_position(50)
             else:
@@ -196,11 +204,11 @@ def repair(s,requested,conditions,p_view):
         else:
             events.append(dict(index=i,aimed=bool(aimed),tries=21,dropped=True,reason=reason))
             continue
-        events.append(dict(index=i,aimed=bool(aimed),tries=attempt+1,dropped=False))
+        events.append(dict(index=i,aimed=bool(aimed),tries=attempt+1,dropped=False,initial_size=initial_size))
     s["diverse_objects"]=retained
     s["instance_mapping"]={"-1":"room/floor","0":"target",**{str(i+1):f"diverse_objects[{i}]" for i in range(len(objects))}}
     fraction,_=visible(s,walls+objects+[target])
-    s.update(placement_policy="view-aware-v1",p_view=p_view,after_near_camera_count=near_survivors,requested_parameters=original,
+    s.update(placement_policy="view-aware-v2",p_view=p_view,after_near_camera_count=near_survivors,requested_parameters=original,
              realized_parameters=dict(clutter_count=len(objects),target_speed_m_s=s["target_speed_m_s"],target_spin_deg_s=s["target_spin_deg_s"],
              target_center=s["target"]["center"],target_step=s["object_translation_per_frame"],camera_speed_m_s=s["camera_speed_m_s"]),
              placement_events=events,retry_counts=dict(retries),drops=requested-len(objects),visible_clutter_fraction=fraction,

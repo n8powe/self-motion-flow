@@ -32,9 +32,14 @@ def extend_scene(s, a):
         V *= np.exp(rng.uniform(*np.log(a.walk_speed)))
     if a.camera_mode == "fixation":
         # In the original view, select a ray on the downward vertical meridian.
-        ecc = rng.uniform(*a.fixation_eccentricity)
-        ray = R @ [0, -np.sin(np.deg2rad(ecc)), -np.cos(np.deg2rad(ecc))]
-        distance = -C[2]/ray[2] if ray[2] < 0 else -1
+        floor_half = np.array(s["boxes"][0]["size"][:2])/2
+        for retry in range(21):
+            ecc = rng.uniform(*a.fixation_eccentricity)
+            ray = R @ [0, -np.sin(np.deg2rad(ecc)), -np.cos(np.deg2rad(ecc))]
+            distance = -C[2]/ray[2] if ray[2] < 0 else -1
+            if distance >= a.fixation_min_distance and np.all(np.abs((C+distance*ray)[:2]) < floor_half-1e-4):
+                break
+        s["fixation_ray_retries"] = retry
         if distance < a.fixation_min_distance:
             raise ValueError("Invalid world/camera: fixation distance")
         point = C + distance*ray

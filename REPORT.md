@@ -168,3 +168,6 @@ Of the placement attempts counted at the object level in these rendered parents,
 | Mini | 2.75 | 3.24 | 5 |
 
 Each projection uses parent-size quantiles weighted by observed BVH stratum frequencies within mode; they are size scenarios, not confidence limits. The isotropic test/validation, fixation and training weights come from 1,918, 362 and 475 accepted BVH candidates respectively. Split-level estimates and component bytes by clutter bin are in stratified_summary.json. All projections fit the caps and current disk budget. Estimates exclude packaging and scratch copies. No release render or Phase 2 throughput run was launched.
+## Production readiness
+
+An interruption and restart trial completed 20 independent isotropic test parents in four verified shards. The final audit counted 80 condition clips, 1,280 RGB frames and 2,800 flow fields across the three offsets. All 20 parents passed geometric checks. The largest reference discrepancy was 0.0000242 pixels. A second invocation verified the completed run and exited successfully. Among parents requesting clutter, median visible clutter was 36.1% and the 90th percentile was 64.9%. The count KS was 0.25 in this small sample. The broader placement audit and its design misses remain the basis for the release decision. See results/production_preflight/dry_run/verified_split_counts.json.

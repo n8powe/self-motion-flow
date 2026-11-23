@@ -1,0 +1,22 @@
+{
+  "dry_run_matched": {
+    "parents": 20,
+    "condition_clips": 80,
+    "rgb_frames": 1280,
+    "fields_k1": 1200,
+    "fields_k3": 1040,
+    "fields_k9": 560,
+    "verified_bytes": 362076160,
+    "candidates": 20,
+    "rejections": {},
+    "placement_acceptance": 1.0,
+    "requested_zero": 0.15,
+    "count_KS": 0.25,
+    "positive_request_coverage_p50_p90": [
+      0.361083984375,
+      0.64853515625
+    ],
+    "maximum_px": 2.4193176515810293e-05,
+    "worst_parent_p999_px": 6.132928923753792e-06
+  }
+}

@@ -121,14 +121,38 @@ def archive(batch,tarpath,split):
     return digest,len(parents)
 
 
+def reclaim_verified_stage(stage,batch,tarpath,digest):
+    if not stage.exists():
+        return
+    if stage.is_symlink() or stage.resolve().parent!=tarpath.resolve().parent or not stage.name.startswith("stage_"):
+        raise ValueError("Unsafe staging path")
+    if list(stage.iterdir())!=[batch] or batch.is_symlink():
+        raise RuntimeError(f"Unexpected unverified content in {stage}; retaining staging")
+    if file_hash(tarpath)!=digest:
+        raise ValueError("Archive digest changed before cleanup")
+    with tarfile.open(tarpath) as tf:
+        stored=json.load(tf.extractfile("checksums.json"))
+    paths=[p for p in batch.rglob("*") if p.is_file()]
+    if {p.relative_to(batch).as_posix() for p in paths}!=set(stored):
+        raise ValueError("Retained staging differs from sealed archive")
+    for path in paths:
+        if path.is_symlink() or batch.resolve() not in path.resolve().parents or file_hash(path)!=stored[path.relative_to(batch).as_posix()]:
+            raise ValueError(f"Unverified staging member {path}")
+    shutil.rmtree(stage)
+
+
 def run(a):
     split_id,count=SPLITS[a.split]
     root=a.out.resolve()/a.split
     root.mkdir(parents=True,exist_ok=True)
     manifest=root/"shards.json"
     state=json.loads(manifest.read_text()) if manifest.exists() else []
-    for row in state:
-        if file_hash(root/row["tar"])!=row["sha256"]:raise ValueError("Resume checksum failed")
+    split="train" if "train" in a.split else "test"
+    for index,row in enumerate(state):
+        tarpath=root/row["tar"]
+        if file_hash(tarpath)!=row["sha256"]:raise ValueError("Resume checksum failed")
+        stage=root/f"stage_{index:04d}"
+        reclaim_verified_stage(stage,stage/split,tarpath,row["sha256"])
     done=sum(s["parents"] for s in state)
     start=state[-1]["next_candidate"] if state else 0
     train="train" in a.split
@@ -165,11 +189,7 @@ def run(a):
         state.append(dict(tar=tarpath.name,sha256=digest,parents=n,next_candidate=start,bytes=tarpath.stat().st_size))
         write_json(manifest,state)
         done+=actual
-        # Only this exact, verified direct child is reclaimed.
-        if stage.resolve().parent!=root or not stage.name.startswith("stage_"):raise ValueError("Unsafe staging path")
-        if list(stage.iterdir())!=[batch]:
-            raise RuntimeError(f"Unexpected unverified data in {stage}; retaining staging")
-        shutil.rmtree(stage)
+        reclaim_verified_stage(stage,batch,tarpath,digest)
         rate=(done-initial)/(time.monotonic()-started)
         row=dict(split=a.split,complete=done,total=count,parents_per_hour=rate*3600,eta_hours=(count-done)/rate/3600,
                  GB=sum(r["bytes"] for r in state)/1e9)

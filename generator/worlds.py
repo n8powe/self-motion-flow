@@ -15,6 +15,9 @@ def rotation(v):
 
 
 def pose(scene, frame):
+    if "camera_poses" in scene:
+        state = scene["camera_poses"][frame]
+        return np.asarray(state["R"]), np.asarray(state["C"])
     R = np.asarray(scene['camera_R0']) @ rotation(np.asarray(scene['rotation_per_frame']) * frame)
     C = np.asarray(scene['camera_C0']) + np.asarray(scene['translation_per_frame']) * frame
     return (R, C)
@@ -79,16 +82,18 @@ def intrinsics(size, fov):
     return np.array([[f, 0, c], [0, f, c], [0, 0, 1]])
 
 
-def configure(scene, version, size, shadows, spin, conditions):
+def configure(scene, version, size, shadows, spin, conditions, options=None):
     config = dict(generator_version=version, reference_size=size, shadows=shadows,
                   target_spin_deg_s=spin, conditions=conditions)
+    if options is not None:
+        config.update(options)
     def digest(record):
         return hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
-    scene.update(config, config_hash=digest(config))
+    scene.update(config, config_hash=digest({**config, "target_spin_deg_s": options["spin_override"]} if options else config))
     scene.pop('scene_hash', None)
     scene['scene_hash'] = digest(scene)
 
 
 def spin_matrix(scene, frames):
     # Positive rotation about world +Z through the target mesh origin.
-    return rotation([0, 0, np.deg2rad(scene['target_spin_deg_s']) * frames / 90])
+    return rotation([0, 0, np.deg2rad(scene['target_spin_deg_s']) * frames / scene.get("fps", 90)])

@@ -103,3 +103,29 @@ Source: results/phase_a/smoke.json, validation/summarize_phase_a.py. The first p
 Pytest passed all 11 cases (results/phase_a/pytest.txt); the full regeneration test log is in the external run directory. Tests covered seeded v1 translation and rotation vectors bit-for-bit on 20 archived parents, explicit/fallback poses, heading direction, fps, fixation projection, plane and multi-step reprojection, placement, instance labels, texture registration and matched appearances. The optimized source collector retains the mathutils BVH and collects hits before NumPy conversion. All five sampled worlds had identical depth and projected endpoints versus the scalar collector (results/phase_a/backend.txt, validation/check_ray_backend.py).
 
 Independent frame-zero renders occasionally differed by one RGB code level. Persistent data did not eliminate the difference (results/phase_a/smoke.json). Blender exposed no EEVEE seed control in its scene settings (results/phase_a/seed_controls.txt). The final path verifies equality of frame-zero geometry across target-present conditions then uses a common initial RGB image. The absent condition is independently rendered. All three smoke runs had zero pixel differences between target-present first frames. Validation caught a small obstacle entirely inside the translating target's swept volume in a regression fixture, and real proposals were rejected for clutter-wall intersection or occluded fixation. Acceptance bias, particularly for dense rooms, remains a pilot question. Phase B will evaluate image registration, signal strength and estimator accuracy across scenes.
+
+## Round 4, Phase 1 — compact writer, loader and measured storage
+
+The new plan supersedes the round-2 split sizes and dense-array storage estimates. Diagnostic parents are under F:/smf_v2/phase1_precision with separate seeds 4060101 (isotropic test), 4060102 (fixation test), and 4060103 (isotropic train). These are precision-test parents, not the production or design-pilot splits. The separate hand-constructed dense-room challenge is in the workspace sibling smf_compact_stress_evidence/dense.
+
+smf/flow.py implements pure NumPy projection and exact validity with an explicit decoded occlusion mask. load_field reads that mask and RGB via Pillow. For an unstored offset it reports approximate visibility. generator/compact.py and renderer.py check the numeric depth after conversion, store all frames, pack masks and atomically write the condition bundle. The current entry point publishes completed temporary parent directories by rename. Parent failure aborts the run with a diagnostic rather than substituting another successful parent for a failed precision check. Older commits of this phase generated the first diagnostic groups while the summary fields and atomic publication code were being finalized; use the final code for subsequent runs. The release and packaging runners are separate future phases.
+
+**Precision.** All 30 sampled parents passed with float32. Maximum endpoint error was 0.0000027541 px; the largest field-level 99.9th percentile was 0.0000022438 px. Validity disagreements: zero. No parent passed float16. Its largest endpoint error was 0.02101 px, with 286 differing validity classifications. The dense-room challenge gave 0.0000019075 px maximum error and zero validity disagreements with float32. Use float32. Source: results/compact_phase1/summary.json and dense_challenge.json, validation/compact_design.py.
+
+**Sizing.** Decimal GB, using median or 90th-percentile parent byte count within each diagnostic group, multiplied by the requested number of parents. Validation uses the isotropic test distribution. Quantiles describe observed parent sizes, not statistical confidence intervals. Excludes future tar headers, top-level manifests, temporary estimator caches and packaging overhead.
+
+| Split or download | Median-size projection | P90-size projection | Cap |
+|---|---:|---:|---:|
+| Isotropic test | 18.28 | 19.98 | |
+| Fixation test | 6.98 | 7.27 | |
+| Validation | 3.66 | 4.00 | |
+| Training | 46.83 | 62.36 | |
+| Core | 75.74 | 93.61 | 120 |
+| Benchmark including validation | 28.91 | 31.25 | 40 |
+| Mini | 2.46 | 3.02 | 5 |
+
+Source: results/compact_phase1/parents.csv and summary.json. At measurement time the drive had 158.70 GB usable after the reserve. Mini membership is a subset of core. A separately retained mini archive would consume additional disk.
+
+**Selection bias.** All 30 accepted random parents had zero visible non-target clutter. Thus the P90 values may change materially under Phase 2 resampling. Rejecting whole parents for object–wall collisions is a plausible contributor; each run wrote its rejection_counts.json. A separate controlled room with 15 clutter meshes had 29.12% visible clutter, a target initially at 1.6 m, translation at 4.9 m/s and spin at 179°/s. It occupied 19.46 MB for a 16-frame, four-condition parent. Its per-component byte counts are in dense_challenge.json. This challenge demonstrates that the format can represent crowded scenes. It does not measure how frequent they should be. Do not commit to production split sizes until the pilot has measured the corrected density distribution.
+
+**Verification.** All 15 tests passed (results/compact_phase1/pytest.txt). They included the retained Phase A ray-cast parent, analytic plane displacement, bit-mask round trip, simulated interrupted atomic write, exact pooled-tail quantile, and previous generator tests. The dependency-isolated loader read the dense fixture using NumPy/Pillow, including approximate k=2 (loader.txt). The donor v1 archive and manuscript were read-only. Phase 2 should address placement retries first, then remeasure throughput.

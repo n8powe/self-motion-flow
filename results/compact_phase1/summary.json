@@ -1,0 +1,90 @@
+{
+  "free_GB": 173.69606144,
+  "current_budget_GB": 158.69606144,
+  "cap_checks": {
+    "core": {
+      "cap_GB": 120,
+      "median_within": true,
+      "p90_within": true
+    },
+    "benchmark": {
+      "cap_GB": 40,
+      "median_within": true,
+      "p90_within": true
+    },
+    "mini": {
+      "cap_GB": 5,
+      "median_within": true,
+      "p90_within": true
+    }
+  },
+  "parents": 30,
+  "worlds": [
+    "open_floor",
+    "room"
+  ],
+  "density": {
+    "none": {
+      "parents": 30,
+      "bytes_per_frame_condition": {
+        "png_bytes_per_frame_condition": 97596.2953125,
+        "depth_bytes_per_frame_condition": 125273.6171875,
+        "instance_bytes_per_frame_condition": 148.953125,
+        "masks_bytes_per_frame_condition": 86.6375,
+        "scene_bytes_per_frame_condition": 240.4765625,
+        "geometry_bytes_per_frame_condition": 80.75,
+        "overhead_bytes_per_frame_condition": 105.90625
+      }
+    },
+    "positive_below_10pct": {
+      "parents": 0,
+      "bytes_per_frame_condition": {}
+    },
+    "at_least_10pct": {
+      "parents": 0,
+      "bytes_per_frame_condition": {}
+    }
+  },
+  "projection_GB_median_p90": {
+    "test_matched": [
+      18.275835,
+      19.9823719
+    ],
+    "fixation_test_matched": [
+      6.98295375,
+      7.26812155
+    ],
+    "val_matched": [
+      3.655167,
+      3.9964743799999995
+    ],
+    "train_matched": [
+      46.826455,
+      62.359062
+    ],
+    "core": [
+      75.74041075,
+      93.60602983
+    ],
+    "benchmark": [
+      28.91395575,
+      31.24696783
+    ],
+    "mini": [
+      2.458244475,
+      3.015252886
+    ]
+  },
+  "float16": {
+    "passed": 0,
+    "max_px": 0.02101166971542451,
+    "worst_field_p999_px": 0.01847301837344502,
+    "validity_disagreements": 286
+  },
+  "float32": {
+    "passed": 30,
+    "max_px": 2.754084689299534e-06,
+    "worst_field_p999_px": 2.2437082429271778e-06,
+    "validity_disagreements": 0
+  }
+}

@@ -152,3 +152,19 @@ The diagnostic used a 16-frame isotropic matched design, master seed 5112301 and
 **Proposed next comparison.** Test p_view=0.55 against 0.70 on the same seeds. Fewer meshes would need to share the forward volume; the current median and upper-tail visibility provide room to test that tradeoff. For fixation, draw from the portion of the permitted eccentricity range whose first structural hit is floor, recording failed proposals. Changing clutter p_view alone cannot resolve a wall blocking fixation. Neither change was applied. Keep the two comparisons separate and score count KS, visible fraction and target visibility for both.
 
 **Evidence.** validation/clutter_census.py generated the paired rows; validation/clutter_frustum.py quantified framing and floor contacts; validation/check_rendered_clutter.py tested rendered IDs; validation/clutter_report.py and validation/audit.py generated the retained tables. The full pytest run passed 16 tests (results/phase1b/pytest.txt). The normal CLI also wrote and audited a compact matched parent (phase1b_evidence/cli_smoke in the workspace). Counts at the overlap stage are zero retained for a whole-parent placement rejection. A repaired parent rejected before placing clutter has no realized layout or visible-fraction measurement.
+
+### Sixty stratified diagnostic parents
+
+All 60 measurement parents completed, with five per density bin in each of isotropic test, fixation test and isotropic training. Frame-zero bins were zero, (0,10%], (10%,25%], and above 25% visible clutter. Source files: results/phase1b/stratified_parents.csv and stratified_summary.json (validation/stratified_clutter.py and validation/clutter_report.py). Raw diagnostic frames are under F:/smf_v2/phase1b_diagnostics.
+
+All 60 passed float32, with zero validity disagreements, maximum error 0.00000703 px and worst field-level p99.9 of 0.00000563 px. None passed float16; its maximum error was 0.05854 px with 797 differing validity classifications. The median proportion of adjacent stationary-frame pixel pairs differing by a depth factor above 1.1 rose from 0.118% in clutter-free views to 1.459% in views above 25% clutter. Seven of the 60 targets had no visible pixels at frame zero, including one in the zero-clutter bin. This balanced diagnostic sample is not a prevalence estimate. Evaluate target visibility separately before using these parents as object-motion trials.
+
+Of the placement attempts counted at the object level in these rendered parents, the view-directed branch retained 289 meshes and dropped 57, versus 146 retained and one dropped in the room-plan branch. The last reason was clutter–wall for 45 of 58 drops. This supports testing the proposed lower p_view without changing the current result.
+
+| D13 download | Median-size GB | P90-size GB | Cap GB |
+|---|---:|---:|---:|
+| Core | 85.44 | 101.02 | 120 |
+| Benchmark | 30.32 | 35.03 | 40 |
+| Mini | 2.75 | 3.24 | 5 |
+
+Each projection uses parent-size quantiles weighted by observed BVH stratum frequencies within mode; they are size scenarios, not confidence limits. The isotropic test/validation, fixation and training weights come from 1,918, 362 and 475 accepted BVH candidates respectively. Split-level estimates and component bytes by clutter bin are in stratified_summary.json. All projections fit the caps and current disk budget. Estimates exclude packaging and scratch copies. No release render or Phase 2 throughput run was launched.

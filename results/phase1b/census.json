@@ -292,6 +292,509 @@
       }
     }
   },
+  "old_v2": {
+    "n": 2000,
+    "accepted": 285,
+    "acceptance": 0.1425,
+    "requested_zero_share": 0.9754385964912281,
+    "requested_total": 23097,
+    "after_near_total": 21121,
+    "accepted_realized_total": 2,
+    "predecision_positive_request_zero_visible": 0.3053204353083434,
+    "visible_all_accepted_p10_median_p90": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "visible_positive_request_p10_median_p90": [
+      0.0,
+      0.0,
+      0.019433593750000016
+    ],
+    "positive_request_accepted": 7,
+    "requested_counts": {
+      "0": 278,
+      "2": 7
+    },
+    "realized_counts": {
+      "0": 284,
+      "2": 1
+    },
+    "count_transitions": {
+      "0->0": 278,
+      "2->0": 6,
+      "2->2": 1
+    },
+    "count_KS": 0.021052631578947323,
+    "rejections": {
+      "clutter-wall": 1644,
+      "stationary-target": 61,
+      "translating-target-sweep": 10
+    },
+    "acceptance_by": {
+      "requested": {
+        "0": {
+          "candidates": 346,
+          "accepted": 278,
+          "acceptance": 0.8034682080924855
+        },
+        "10": {
+          "candidates": 320,
+          "accepted": 0,
+          "acceptance": 0.0
+        },
+        "2": {
+          "candidates": 346,
+          "accepted": 7,
+          "acceptance": 0.02023121387283237
+        },
+        "20": {
+          "candidates": 339,
+          "accepted": 0,
+          "acceptance": 0.0
+        },
+        "35": {
+          "candidates": 306,
+          "accepted": 0,
+          "acceptance": 0.0
+        },
+        "5": {
+          "candidates": 343,
+          "accepted": 0,
+          "acceptance": 0.0
+        }
+      },
+      "room_area_m2": {
+        "100-400": {
+          "candidates": 636,
+          "accepted": 103,
+          "acceptance": 0.1619496855345912
+        },
+        "<100": {
+          "candidates": 245,
+          "accepted": 42,
+          "acceptance": 0.17142857142857143
+        },
+        ">=400": {
+          "candidates": 619,
+          "accepted": 86,
+          "acceptance": 0.13893376413570274
+        },
+        "open_floor": {
+          "candidates": 500,
+          "accepted": 54,
+          "acceptance": 0.108
+        }
+      },
+      "area_by_requested": {
+        "100-400 / 0": {
+          "candidates": 111,
+          "accepted": 102,
+          "acceptance": 0.918918918918919
+        },
+        "100-400 / 10": {
+          "candidates": 100,
+          "accepted": 0,
+          "acceptance": 0.0
+        },
+        "100-400 / 2": {
+          "candidates": 110,
+          "accepted": 1,
+          "acceptance": 0.00909090909090909
+        },
+        "100-400 / 20": {
+          "candidates": 118,
+          "accepted": 0,
+          "acceptance": 0.0
+        },
+        "100-400 / 35": {
+          "candidates": 91,
+          "accepted": 0,
+          "acceptance": 0.0
+        },
+        "100-400 / 5": {
+          "candidates": 106,
+          "accepted": 0,
+          "acceptance": 0.0
+        },
+        "<100 / 0": {
+          "candidates": 45,
+          "accepted": 39,
+          "acceptance": 0.8666666666666667
+        },
+        "<100 / 10": {
+          "candidates": 35,
+          "accepted": 0,
+          "acceptance": 0.0
+        },
+        "<100 / 2": {
+          "candidates": 41,
+          "accepted": 3,
+          "acceptance": 0.07317073170731707
+        },
+        "<100 / 20": {
+          "candidates": 41,
+          "accepted": 0,
+          "acceptance": 0.0
+        },
+        "<100 / 35": {
+          "candidates": 30,
+          "accepted": 0,
+          "acceptance": 0.0
+        },
+        "<100 / 5": {
+          "candidates": 53,
+          "accepted": 0,
+          "acceptance": 0.0
+        },
+        ">=400 / 0": {
+          "candidates": 101,
+          "accepted": 84,
+          "acceptance": 0.8316831683168316
+        },
+        ">=400 / 10": {
+          "candidates": 96,
+          "accepted": 0,
+          "acceptance": 0.0
+        },
+        ">=400 / 2": {
+          "candidates": 111,
+          "accepted": 2,
+          "acceptance": 0.018018018018018018
+        },
+        ">=400 / 20": {
+          "candidates": 100,
+          "accepted": 0,
+          "acceptance": 0.0
+        },
+        ">=400 / 35": {
+          "candidates": 108,
+          "accepted": 0,
+          "acceptance": 0.0
+        },
+        ">=400 / 5": {
+          "candidates": 103,
+          "accepted": 0,
+          "acceptance": 0.0
+        },
+        "open_floor / 0": {
+          "candidates": 89,
+          "accepted": 53,
+          "acceptance": 0.5955056179775281
+        },
+        "open_floor / 10": {
+          "candidates": 89,
+          "accepted": 0,
+          "acceptance": 0.0
+        },
+        "open_floor / 2": {
+          "candidates": 84,
+          "accepted": 1,
+          "acceptance": 0.011904761904761904
+        },
+        "open_floor / 20": {
+          "candidates": 80,
+          "accepted": 0,
+          "acceptance": 0.0
+        },
+        "open_floor / 35": {
+          "candidates": 77,
+          "accepted": 0,
+          "acceptance": 0.0
+        },
+        "open_floor / 5": {
+          "candidates": 81,
+          "accepted": 0,
+          "acceptance": 0.0
+        }
+      }
+    }
+  },
+  "fixation_weight": {
+    "n": 500,
+    "accepted": 362,
+    "acceptance": 0.724,
+    "requested_zero_share": 0.1850828729281768,
+    "requested_total": 6088,
+    "after_near_total": 5563,
+    "accepted_realized_total": 3889,
+    "predecision_positive_request_zero_visible": 0.03389830508474576,
+    "visible_all_accepted_p10_median_p90": [
+      0.0,
+      0.29638671875,
+      0.7209472656250002
+    ],
+    "visible_positive_request_p10_median_p90": [
+      0.029248046875000003,
+      0.375244140625,
+      0.736181640625
+    ],
+    "positive_request_accepted": 295,
+    "requested_counts": {
+      "0": 67,
+      "2": 53,
+      "5": 65,
+      "10": 52,
+      "20": 58,
+      "35": 67
+    },
+    "realized_counts": {
+      "0": 68,
+      "1": 6,
+      "2": 47,
+      "3": 4,
+      "4": 16,
+      "5": 45,
+      "6": 3,
+      "7": 4,
+      "8": 8,
+      "9": 15,
+      "10": 21,
+      "12": 2,
+      "14": 2,
+      "15": 3,
+      "16": 4,
+      "17": 11,
+      "18": 12,
+      "19": 12,
+      "20": 16,
+      "21": 2,
+      "24": 2,
+      "25": 2,
+      "26": 6,
+      "27": 3,
+      "28": 4,
+      "29": 4,
+      "30": 4,
+      "31": 4,
+      "32": 9,
+      "33": 7,
+      "34": 7,
+      "35": 9
+    },
+    "count_transitions": {
+      "0->0": 67,
+      "2->0": 1,
+      "2->1": 6,
+      "2->2": 46,
+      "5->2": 1,
+      "5->3": 4,
+      "5->4": 15,
+      "5->5": 45,
+      "10->4": 1,
+      "10->6": 3,
+      "10->7": 4,
+      "10->8": 8,
+      "10->9": 15,
+      "10->10": 21,
+      "20->12": 2,
+      "20->14": 2,
+      "20->15": 3,
+      "20->16": 4,
+      "20->17": 11,
+      "20->18": 12,
+      "20->19": 10,
+      "20->20": 14,
+      "35->19": 2,
+      "35->20": 2,
+      "35->21": 2,
+      "35->24": 2,
+      "35->25": 2,
+      "35->26": 6,
+      "35->27": 3,
+      "35->28": 4,
+      "35->29": 4,
+      "35->30": 4,
+      "35->31": 4,
+      "35->32": 9,
+      "35->33": 7,
+      "35->34": 7,
+      "35->35": 9
+    },
+    "count_KS": 0.16022099447513816,
+    "rejections": {
+      "fixation-wall": 105,
+      "target-placement-exhausted:target-wall": 33
+    },
+    "acceptance_by": {
+      "requested": {
+        "0": {
+          "candidates": 92,
+          "accepted": 67,
+          "acceptance": 0.7282608695652174
+        },
+        "10": {
+          "candidates": 71,
+          "accepted": 52,
+          "acceptance": 0.7323943661971831
+        },
+        "2": {
+          "candidates": 74,
+          "accepted": 53,
+          "acceptance": 0.7162162162162162
+        },
+        "20": {
+          "candidates": 89,
+          "accepted": 58,
+          "acceptance": 0.651685393258427
+        },
+        "35": {
+          "candidates": 86,
+          "accepted": 67,
+          "acceptance": 0.7790697674418605
+        },
+        "5": {
+          "candidates": 88,
+          "accepted": 65,
+          "acceptance": 0.7386363636363636
+        }
+      },
+      "room_area_m2": {
+        "100-400": {
+          "candidates": 152,
+          "accepted": 96,
+          "acceptance": 0.631578947368421
+        },
+        "<100": {
+          "candidates": 62,
+          "accepted": 26,
+          "acceptance": 0.41935483870967744
+        },
+        ">=400": {
+          "candidates": 161,
+          "accepted": 127,
+          "acceptance": 0.7888198757763976
+        },
+        "open_floor": {
+          "candidates": 125,
+          "accepted": 113,
+          "acceptance": 0.904
+        }
+      },
+      "area_by_requested": {
+        "100-400 / 0": {
+          "candidates": 29,
+          "accepted": 19,
+          "acceptance": 0.6551724137931034
+        },
+        "100-400 / 10": {
+          "candidates": 19,
+          "accepted": 14,
+          "acceptance": 0.7368421052631579
+        },
+        "100-400 / 2": {
+          "candidates": 22,
+          "accepted": 15,
+          "acceptance": 0.6818181818181818
+        },
+        "100-400 / 20": {
+          "candidates": 33,
+          "accepted": 18,
+          "acceptance": 0.5454545454545454
+        },
+        "100-400 / 35": {
+          "candidates": 22,
+          "accepted": 15,
+          "acceptance": 0.6818181818181818
+        },
+        "100-400 / 5": {
+          "candidates": 27,
+          "accepted": 15,
+          "acceptance": 0.5555555555555556
+        },
+        "<100 / 0": {
+          "candidates": 6,
+          "accepted": 3,
+          "acceptance": 0.5
+        },
+        "<100 / 10": {
+          "candidates": 9,
+          "accepted": 3,
+          "acceptance": 0.3333333333333333
+        },
+        "<100 / 2": {
+          "candidates": 11,
+          "accepted": 3,
+          "acceptance": 0.2727272727272727
+        },
+        "<100 / 20": {
+          "candidates": 11,
+          "accepted": 5,
+          "acceptance": 0.45454545454545453
+        },
+        "<100 / 35": {
+          "candidates": 10,
+          "accepted": 5,
+          "acceptance": 0.5
+        },
+        "<100 / 5": {
+          "candidates": 15,
+          "accepted": 7,
+          "acceptance": 0.4666666666666667
+        },
+        ">=400 / 0": {
+          "candidates": 37,
+          "accepted": 27,
+          "acceptance": 0.7297297297297297
+        },
+        ">=400 / 10": {
+          "candidates": 23,
+          "accepted": 18,
+          "acceptance": 0.782608695652174
+        },
+        ">=400 / 2": {
+          "candidates": 26,
+          "accepted": 22,
+          "acceptance": 0.8461538461538461
+        },
+        ">=400 / 20": {
+          "candidates": 24,
+          "accepted": 18,
+          "acceptance": 0.75
+        },
+        ">=400 / 35": {
+          "candidates": 31,
+          "accepted": 25,
+          "acceptance": 0.8064516129032258
+        },
+        ">=400 / 5": {
+          "candidates": 20,
+          "accepted": 17,
+          "acceptance": 0.85
+        },
+        "open_floor / 0": {
+          "candidates": 20,
+          "accepted": 18,
+          "acceptance": 0.9
+        },
+        "open_floor / 10": {
+          "candidates": 20,
+          "accepted": 17,
+          "acceptance": 0.85
+        },
+        "open_floor / 2": {
+          "candidates": 15,
+          "accepted": 13,
+          "acceptance": 0.8666666666666667
+        },
+        "open_floor / 20": {
+          "candidates": 21,
+          "accepted": 17,
+          "acceptance": 0.8095238095238095
+        },
+        "open_floor / 35": {
+          "candidates": 23,
+          "accepted": 22,
+          "acceptance": 0.9565217391304348
+        },
+        "open_floor / 5": {
+          "candidates": 26,
+          "accepted": 26,
+          "acceptance": 1.0
+        }
+      }
+    }
+  },
   "v1": {
     "n": 2000,
     "accepted": 2000,
@@ -576,224 +1079,6 @@
       }
     }
   },
-  "old_v2": {
-    "n": 2000,
-    "accepted": 285,
-    "acceptance": 0.1425,
-    "requested_zero_share": 0.9754385964912281,
-    "requested_total": 23097,
-    "after_near_total": 21121,
-    "accepted_realized_total": 2,
-    "predecision_positive_request_zero_visible": 0.3053204353083434,
-    "visible_all_accepted_p10_median_p90": [
-      0.0,
-      0.0,
-      0.0
-    ],
-    "visible_positive_request_p10_median_p90": [
-      0.0,
-      0.0,
-      0.019433593750000016
-    ],
-    "positive_request_accepted": 7,
-    "requested_counts": {
-      "0": 278,
-      "2": 7
-    },
-    "realized_counts": {
-      "0": 284,
-      "2": 1
-    },
-    "count_transitions": {
-      "0->0": 278,
-      "2->0": 6,
-      "2->2": 1
-    },
-    "count_KS": 0.021052631578947323,
-    "rejections": {
-      "clutter-wall": 1644,
-      "stationary-target": 61,
-      "translating-target-sweep": 10
-    },
-    "acceptance_by": {
-      "requested": {
-        "0": {
-          "candidates": 346,
-          "accepted": 278,
-          "acceptance": 0.8034682080924855
-        },
-        "10": {
-          "candidates": 320,
-          "accepted": 0,
-          "acceptance": 0.0
-        },
-        "2": {
-          "candidates": 346,
-          "accepted": 7,
-          "acceptance": 0.02023121387283237
-        },
-        "20": {
-          "candidates": 339,
-          "accepted": 0,
-          "acceptance": 0.0
-        },
-        "35": {
-          "candidates": 306,
-          "accepted": 0,
-          "acceptance": 0.0
-        },
-        "5": {
-          "candidates": 343,
-          "accepted": 0,
-          "acceptance": 0.0
-        }
-      },
-      "room_area_m2": {
-        "100-400": {
-          "candidates": 636,
-          "accepted": 103,
-          "acceptance": 0.1619496855345912
-        },
-        "<100": {
-          "candidates": 245,
-          "accepted": 42,
-          "acceptance": 0.17142857142857143
-        },
-        ">=400": {
-          "candidates": 619,
-          "accepted": 86,
-          "acceptance": 0.13893376413570274
-        },
-        "open_floor": {
-          "candidates": 500,
-          "accepted": 54,
-          "acceptance": 0.108
-        }
-      },
-      "area_by_requested": {
-        "100-400 / 0": {
-          "candidates": 111,
-          "accepted": 102,
-          "acceptance": 0.918918918918919
-        },
-        "100-400 / 10": {
-          "candidates": 100,
-          "accepted": 0,
-          "acceptance": 0.0
-        },
-        "100-400 / 2": {
-          "candidates": 110,
-          "accepted": 1,
-          "acceptance": 0.00909090909090909
-        },
-        "100-400 / 20": {
-          "candidates": 118,
-          "accepted": 0,
-          "acceptance": 0.0
-        },
-        "100-400 / 35": {
-          "candidates": 91,
-          "accepted": 0,
-          "acceptance": 0.0
-        },
-        "100-400 / 5": {
-          "candidates": 106,
-          "accepted": 0,
-          "acceptance": 0.0
-        },
-        "<100 / 0": {
-          "candidates": 45,
-          "accepted": 39,
-          "acceptance": 0.8666666666666667
-        },
-        "<100 / 10": {
-          "candidates": 35,
-          "accepted": 0,
-          "acceptance": 0.0
-        },
-        "<100 / 2": {
-          "candidates": 41,
-          "accepted": 3,
-          "acceptance": 0.07317073170731707
-        },
-        "<100 / 20": {
-          "candidates": 41,
-          "accepted": 0,
-          "acceptance": 0.0
-        },
-        "<100 / 35": {
-          "candidates": 30,
-          "accepted": 0,
-          "acceptance": 0.0
-        },
-        "<100 / 5": {
-          "candidates": 53,
-          "accepted": 0,
-          "acceptance": 0.0
-        },
-        ">=400 / 0": {
-          "candidates": 101,
-          "accepted": 84,
-          "acceptance": 0.8316831683168316
-        },
-        ">=400 / 10": {
-          "candidates": 96,
-          "accepted": 0,
-          "acceptance": 0.0
-        },
-        ">=400 / 2": {
-          "candidates": 111,
-          "accepted": 2,
-          "acceptance": 0.018018018018018018
-        },
-        ">=400 / 20": {
-          "candidates": 100,
-          "accepted": 0,
-          "acceptance": 0.0
-        },
-        ">=400 / 35": {
-          "candidates": 108,
-          "accepted": 0,
-          "acceptance": 0.0
-        },
-        ">=400 / 5": {
-          "candidates": 103,
-          "accepted": 0,
-          "acceptance": 0.0
-        },
-        "open_floor / 0": {
-          "candidates": 89,
-          "accepted": 53,
-          "acceptance": 0.5955056179775281
-        },
-        "open_floor / 10": {
-          "candidates": 89,
-          "accepted": 0,
-          "acceptance": 0.0
-        },
-        "open_floor / 2": {
-          "candidates": 84,
-          "accepted": 1,
-          "acceptance": 0.011904761904761904
-        },
-        "open_floor / 20": {
-          "candidates": 80,
-          "accepted": 0,
-          "acceptance": 0.0
-        },
-        "open_floor / 35": {
-          "candidates": 77,
-          "accepted": 0,
-          "acceptance": 0.0
-        },
-        "open_floor / 5": {
-          "candidates": 81,
-          "accepted": 0,
-          "acceptance": 0.0
-        }
-      }
-    }
-  },
   "train_weight": {
     "n": 500,
     "accepted": 475,
@@ -1048,291 +1333,6 @@
           "candidates": 20,
           "accepted": 18,
           "acceptance": 0.9
-        },
-        "open_floor / 2": {
-          "candidates": 15,
-          "accepted": 13,
-          "acceptance": 0.8666666666666667
-        },
-        "open_floor / 20": {
-          "candidates": 21,
-          "accepted": 17,
-          "acceptance": 0.8095238095238095
-        },
-        "open_floor / 35": {
-          "candidates": 23,
-          "accepted": 22,
-          "acceptance": 0.9565217391304348
-        },
-        "open_floor / 5": {
-          "candidates": 26,
-          "accepted": 26,
-          "acceptance": 1.0
-        }
-      }
-    }
-  },
-  "fixation_weight": {
-    "n": 500,
-    "accepted": 362,
-    "acceptance": 0.724,
-    "requested_zero_share": 0.1850828729281768,
-    "requested_total": 6088,
-    "after_near_total": 5563,
-    "accepted_realized_total": 3889,
-    "predecision_positive_request_zero_visible": 0.03389830508474576,
-    "visible_all_accepted_p10_median_p90": [
-      0.0,
-      0.29638671875,
-      0.7209472656250002
-    ],
-    "visible_positive_request_p10_median_p90": [
-      0.029248046875000003,
-      0.375244140625,
-      0.736181640625
-    ],
-    "positive_request_accepted": 295,
-    "requested_counts": {
-      "0": 67,
-      "2": 53,
-      "5": 65,
-      "10": 52,
-      "20": 58,
-      "35": 67
-    },
-    "realized_counts": {
-      "0": 68,
-      "1": 6,
-      "2": 47,
-      "3": 4,
-      "4": 16,
-      "5": 45,
-      "6": 3,
-      "7": 4,
-      "8": 8,
-      "9": 15,
-      "10": 21,
-      "12": 2,
-      "14": 2,
-      "15": 3,
-      "16": 4,
-      "17": 11,
-      "18": 12,
-      "19": 12,
-      "20": 16,
-      "21": 2,
-      "24": 2,
-      "25": 2,
-      "26": 6,
-      "27": 3,
-      "28": 4,
-      "29": 4,
-      "30": 4,
-      "31": 4,
-      "32": 9,
-      "33": 7,
-      "34": 7,
-      "35": 9
-    },
-    "count_transitions": {
-      "0->0": 67,
-      "2->0": 1,
-      "2->1": 6,
-      "2->2": 46,
-      "5->2": 1,
-      "5->3": 4,
-      "5->4": 15,
-      "5->5": 45,
-      "10->4": 1,
-      "10->6": 3,
-      "10->7": 4,
-      "10->8": 8,
-      "10->9": 15,
-      "10->10": 21,
-      "20->12": 2,
-      "20->14": 2,
-      "20->15": 3,
-      "20->16": 4,
-      "20->17": 11,
-      "20->18": 12,
-      "20->19": 10,
-      "20->20": 14,
-      "35->19": 2,
-      "35->20": 2,
-      "35->21": 2,
-      "35->24": 2,
-      "35->25": 2,
-      "35->26": 6,
-      "35->27": 3,
-      "35->28": 4,
-      "35->29": 4,
-      "35->30": 4,
-      "35->31": 4,
-      "35->32": 9,
-      "35->33": 7,
-      "35->34": 7,
-      "35->35": 9
-    },
-    "count_KS": 0.16022099447513816,
-    "rejections": {
-      "fixation-wall": 105,
-      "target-placement-exhausted:target-wall": 33
-    },
-    "acceptance_by": {
-      "requested": {
-        "0": {
-          "candidates": 92,
-          "accepted": 67,
-          "acceptance": 0.7282608695652174
-        },
-        "10": {
-          "candidates": 71,
-          "accepted": 52,
-          "acceptance": 0.7323943661971831
-        },
-        "2": {
-          "candidates": 74,
-          "accepted": 53,
-          "acceptance": 0.7162162162162162
-        },
-        "20": {
-          "candidates": 89,
-          "accepted": 58,
-          "acceptance": 0.651685393258427
-        },
-        "35": {
-          "candidates": 86,
-          "accepted": 67,
-          "acceptance": 0.7790697674418605
-        },
-        "5": {
-          "candidates": 88,
-          "accepted": 65,
-          "acceptance": 0.7386363636363636
-        }
-      },
-      "room_area_m2": {
-        "100-400": {
-          "candidates": 152,
-          "accepted": 96,
-          "acceptance": 0.631578947368421
-        },
-        "<100": {
-          "candidates": 62,
-          "accepted": 26,
-          "acceptance": 0.41935483870967744
-        },
-        ">=400": {
-          "candidates": 161,
-          "accepted": 127,
-          "acceptance": 0.7888198757763976
-        },
-        "open_floor": {
-          "candidates": 125,
-          "accepted": 113,
-          "acceptance": 0.904
-        }
-      },
-      "area_by_requested": {
-        "100-400 / 0": {
-          "candidates": 29,
-          "accepted": 19,
-          "acceptance": 0.6551724137931034
-        },
-        "100-400 / 10": {
-          "candidates": 19,
-          "accepted": 14,
-          "acceptance": 0.7368421052631579
-        },
-        "100-400 / 2": {
-          "candidates": 22,
-          "accepted": 15,
-          "acceptance": 0.6818181818181818
-        },
-        "100-400 / 20": {
-          "candidates": 33,
-          "accepted": 18,
-          "acceptance": 0.5454545454545454
-        },
-        "100-400 / 35": {
-          "candidates": 22,
-          "accepted": 15,
-          "acceptance": 0.6818181818181818
-        },
-        "100-400 / 5": {
-          "candidates": 27,
-          "accepted": 15,
-          "acceptance": 0.5555555555555556
-        },
-        "<100 / 0": {
-          "candidates": 6,
-          "accepted": 3,
-          "acceptance": 0.5
-        },
-        "<100 / 10": {
-          "candidates": 9,
-          "accepted": 3,
-          "acceptance": 0.3333333333333333
-        },
-        "<100 / 2": {
-          "candidates": 11,
-          "accepted": 3,
-          "acceptance": 0.2727272727272727
-        },
-        "<100 / 20": {
-          "candidates": 11,
-          "accepted": 5,
-          "acceptance": 0.45454545454545453
-        },
-        "<100 / 35": {
-          "candidates": 10,
-          "accepted": 5,
-          "acceptance": 0.5
-        },
-        "<100 / 5": {
-          "candidates": 15,
-          "accepted": 7,
-          "acceptance": 0.4666666666666667
-        },
-        ">=400 / 0": {
-          "candidates": 37,
-          "accepted": 27,
-          "acceptance": 0.7297297297297297
-        },
-        ">=400 / 10": {
-          "candidates": 23,
-          "accepted": 18,
-          "acceptance": 0.782608695652174
-        },
-        ">=400 / 2": {
-          "candidates": 26,
-          "accepted": 22,
-          "acceptance": 0.8461538461538461
-        },
-        ">=400 / 20": {
-          "candidates": 24,
-          "accepted": 18,
-          "acceptance": 0.75
-        },
-        ">=400 / 35": {
-          "candidates": 31,
-          "accepted": 25,
-          "acceptance": 0.8064516129032258
-        },
-        ">=400 / 5": {
-          "candidates": 20,
-          "accepted": 17,
-          "acceptance": 0.85
-        },
-        "open_floor / 0": {
-          "candidates": 20,
-          "accepted": 18,
-          "acceptance": 0.9
-        },
-        "open_floor / 10": {
-          "candidates": 20,
-          "accepted": 17,
-          "acceptance": 0.85
         },
         "open_floor / 2": {
           "candidates": 15,

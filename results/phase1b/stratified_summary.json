@@ -1,0 +1,210 @@
+{
+  "groups": {
+    "test": {
+      "accepted_census": 1918,
+      "stratum_frequencies": [
+        0.19186652763295098,
+        0.1329509906152242,
+        0.1251303441084463,
+        0.5500521376433786
+      ],
+      "render_counts": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "weighted_parent_size_p50_p90": [
+        18779060,
+        21375553
+      ]
+    },
+    "fixation": {
+      "accepted_census": 362,
+      "stratum_frequencies": [
+        0.212707182320442,
+        0.1298342541436464,
+        0.11602209944751381,
+        0.5414364640883977
+      ],
+      "render_counts": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "weighted_parent_size_p50_p90": [
+        15561374,
+        18750477
+      ]
+    },
+    "train": {
+      "accepted_census": 475,
+      "stratum_frequencies": [
+        0.1957894736842105,
+        0.12421052631578948,
+        0.12210526315789473,
+        0.5578947368421052
+      ],
+      "render_counts": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "weighted_parent_size_p50_p90": [
+        5512134,
+        6599210
+      ]
+    }
+  },
+  "GB_median_p90": {
+    "test_matched": [
+      18.77906,
+      21.375553
+    ],
+    "fixation_test_matched": [
+      7.780687,
+      9.3752385
+    ],
+    "val_matched": [
+      3.755812,
+      4.2751106
+    ],
+    "train_matched": [
+      55.12134,
+      65.9921
+    ],
+    "benchmark": [
+      30.315559,
+      35.0259021
+    ],
+    "core": [
+      85.436899,
+      101.0180021
+    ],
+    "mini": [
+      2.74820694,
+      3.23604542
+    ]
+  },
+  "incomplete_diagnostic_attempts": [],
+  "float32": {
+    "passed": 60,
+    "parents": 60,
+    "maximum_px": 7.0232130194778204e-06,
+    "worst_field_p999_px": 5.626570167165629e-06,
+    "valid_disagreements": 0
+  },
+  "float16": {
+    "passed": 0,
+    "parents": 60,
+    "maximum_px": 0.058536746241584184,
+    "worst_field_p999_px": 0.04818157489253076,
+    "valid_disagreements": 797
+  },
+  "placement_branch": {
+    "view": {
+      "kept": 289,
+      "dropped": 57
+    },
+    "room": {
+      "kept": 146,
+      "dropped": 1
+    }
+  },
+  "last_drop_reason": {
+    "clutter-wall": 45,
+    "clutter-target": 1,
+    "clutter-clutter": 12
+  },
+  "free_GB_after_15GB_reserve": 157.930256896,
+  "target_invisible_at_start": 7,
+  "target_invisible_by_stratum": {
+    "0": 1,
+    "1": 1,
+    "2": 2,
+    "3": 3
+  },
+  "frame0_depth_by_stratum": {
+    "0": {
+      "depth_q10_m": 1.6466217041015625,
+      "depth_q50_m": 2.948601484298706,
+      "depth_q90_m": 6.077953338623047,
+      "depth_q90_q10_ratio": 4.251161333298091,
+      "depth_edge_fraction": 0.0011795343137254901
+    },
+    "1": {
+      "depth_q10_m": 1.2555615901947021,
+      "depth_q50_m": 2.936291456222534,
+      "depth_q90_m": 8.198125839233398,
+      "depth_q90_q10_ratio": 6.267417896789853,
+      "depth_edge_fraction": 0.003676470588235294
+    },
+    "2": {
+      "depth_q10_m": 0.6785986423492432,
+      "depth_q50_m": 3.307643413543701,
+      "depth_q90_m": 7.413322925567627,
+      "depth_q90_q10_ratio": 8.66009234316584,
+      "depth_edge_fraction": 0.006196384803921568
+    },
+    "3": {
+      "depth_q10_m": 0.31616801023483276,
+      "depth_q50_m": 0.6868109107017517,
+      "depth_q90_m": 3.053028106689453,
+      "depth_q90_q10_ratio": 9.449084621708806,
+      "depth_edge_fraction": 0.014590992647058824
+    }
+  },
+  "caps_GB": {
+    "core": 120,
+    "benchmark": 40,
+    "mini": 5
+  },
+  "strata": {
+    "0": {
+      "median_bytes_per_frame_condition": {
+        "png_bytes_per_frame_condition": 104432.484375,
+        "depth_bytes_per_frame_condition": 125389.328125,
+        "instance_bytes_per_frame_condition": 143.0625,
+        "masks_bytes_per_frame_condition": 90.5625,
+        "scene_bytes_per_frame_condition": 245.34375,
+        "geometry_bytes_per_frame_condition": 65.25,
+        "overhead_bytes_per_frame_condition": 106.03125
+      }
+    },
+    "1": {
+      "median_bytes_per_frame_condition": {
+        "png_bytes_per_frame_condition": 98969.45,
+        "depth_bytes_per_frame_condition": 131782.03125,
+        "instance_bytes_per_frame_condition": 323.8125,
+        "masks_bytes_per_frame_condition": 139.5625,
+        "scene_bytes_per_frame_condition": 263.453125,
+        "geometry_bytes_per_frame_condition": 227.65625,
+        "overhead_bytes_per_frame_condition": 105.984375
+      }
+    },
+    "2": {
+      "median_bytes_per_frame_condition": {
+        "png_bytes_per_frame_condition": 101547.546875,
+        "depth_bytes_per_frame_condition": 187050.40625,
+        "instance_bytes_per_frame_condition": 604.4375,
+        "masks_bytes_per_frame_condition": 280.890625,
+        "scene_bytes_per_frame_condition": 285.28125,
+        "geometry_bytes_per_frame_condition": 376.53125,
+        "overhead_bytes_per_frame_condition": 106.03125
+      }
+    },
+    "3": {
+      "median_bytes_per_frame_condition": {
+        "png_bytes_per_frame_condition": 96334.65,
+        "depth_bytes_per_frame_condition": 179075.5625,
+        "instance_bytes_per_frame_condition": 1330.671875,
+        "masks_bytes_per_frame_condition": 851.484375,
+        "scene_bytes_per_frame_condition": 503.03125,
+        "geometry_bytes_per_frame_condition": 1430.671875,
+        "overhead_bytes_per_frame_condition": 106.046875
+      }
+    }
+  }
+}

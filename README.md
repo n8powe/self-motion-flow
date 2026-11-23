@@ -82,6 +82,14 @@ blender --background --factory-startup --python-exit-code 1 --python generator/g
 python train_heading.py --data generated/demo
 ```
 
+To add a target that spins **in place**, use the following example. Every parent gains a separate `rotating` condition. The target centre stays fixed in world space while the mesh and its texture rotate about world +Z. Camera motion continues. Positive speeds follow the right-hand rule and negative speeds reverse direction. The `static` condition remains the matched control. On training or validation splits this option explicitly introduces independent target motion.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python generator/generate.py -- --config v2 --out generated/v2_spin --split test --scenes 1 --frames 6 --target-spin-deg-s 180
+```
+
+V2 uses metre-scale object-attached textures. Use `--reference-size` to change the square reference grid and `--no-shadows` to turn off area-light shadows. Scene and completion records include the generator version and configuration hash. Use `--config v1` to replay the earlier public sampler and world-space material at its original reference resolution. Reproducing archived deep100k parents requires their historic planner seeds (see REPORT.md).
+
 Each scene includes 256 × 256 RGB frames, its scene parameters, and 128 × 128 reference fields for each consecutive frame pair. The reference files store image displacement in pixels, start-frame axial depth in meters, target occupancy, endpoint validity, occlusion, frame interval and camera intrinsics for each grid. Each split also contains a loader-ready array with velocity in pixels/s and mean-one inverse depth. **Newly generated arrays use renderer ground truth. The bundled heading tutorial uses RAFT flow and estimated depth.** Use `--seed` for a new reproducible set of worlds and a fresh output location for each run. The split participates in seed derivation.
 
 ### Customize the training and test sets

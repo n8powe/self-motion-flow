@@ -8,7 +8,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
-from worlds import pose, project
+from worlds import pose, project, intrinsics, spin_matrix
 
 def original_material(rng, name):
     m = bpy.data.materials.new(name)
@@ -39,14 +39,15 @@ def original_material(rng, name):
     return m
 
 
-def material(rng, name):
+def material(rng, name, attached):
     m = original_material(rng, name)
     nodes = m.node_tree.nodes
     links = m.node_tree.links
-    geom = nodes.new('ShaderNodeNewGeometry')
+    coord = (nodes.new('ShaderNodeTexCoord').outputs['Object'] if attached else
+             nodes.new('ShaderNodeNewGeometry').outputs['Position'])
     for node in nodes:
         if node.bl_idname in ['ShaderNodeTexChecker', 'ShaderNodeTexNoise']:
-            links.new(geom.outputs['Position'], node.inputs['Vector'])
+            links.new(coord, node.inputs['Vector'])
             node.inputs['Scale'].default_value = float(rng.uniform(0.5, 4) if node.bl_idname == 'ShaderNodeTexChecker' else rng.uniform(2, 12))
     return m
 
@@ -87,6 +88,47 @@ def shape(spec):
     return o
 
 
+def bake_scale(obj):
+    bpy.context.view_layer.update()
+    before = np.array([obj.matrix_world @ v.co for v in obj.data.vertices])
+    local = [v.co.copy() for v in obj.data.vertices]
+    scale = obj.scale.copy()
+    obj.data.transform(Matrix.Diagonal((*scale, 1.0)))
+    obj.scale = (1, 1, 1)
+    bpy.context.view_layer.update()
+    after = np.array([obj.matrix_world @ v.co for v in obj.data.vertices])
+    if not np.allclose(before, after, atol=1e-6, rtol=0):
+        # At distant world positions Blender float32 transform roundoff can exceed
+        # a micrometre. Preserve the original vertices and apply scale in the shader.
+        obj.scale = scale
+        for v, position in zip(obj.data.vertices, local):
+            v.co = position
+        bpy.context.view_layer.update()
+        restored = np.array([obj.matrix_world @ v.co for v in obj.data.vertices])
+        np.testing.assert_allclose(restored, before, rtol=0, atol=1e-6)
+        tree = obj.data.materials[0].node_tree
+        metric = tree.nodes.new('ShaderNodeVectorMath')
+        metric.operation = 'MULTIPLY'
+        metric.inputs[1].default_value = scale
+        for node in tree.nodes:
+            if node.bl_idname in ('ShaderNodeTexChecker', 'ShaderNodeTexNoise'):
+                source = node.inputs['Vector'].links[0].from_socket
+                tree.links.new(source, metric.inputs[0])
+                tree.links.new(metric.outputs['Vector'], node.inputs['Vector'])
+
+
+
+def set_target_pose(target, s, condition, t):
+    center = np.asarray(s['target']['center'])
+    if condition == 'moving':
+        center = center + np.asarray(s['object_translation_per_frame']) * t
+    target.location = center
+    target.rotation_euler = s['target_rotation']
+    if condition == 'rotating' and t:
+        initial = target.rotation_euler.to_matrix()
+        target.rotation_euler = (Matrix(spin_matrix(s, t)) @ initial).to_euler()
+
+
 def bvh(objects):
     vertices = []
     faces = []
@@ -103,9 +145,10 @@ def bvh(objects):
 
 def reference(s, t, tree, target_flags):
     R, C = pose(s, t)
-    size = 128
+    size = s["reference_size"]
+    K = intrinsics(size, s["fov_deg"])
     yy, xx = np.mgrid[:size, :size]
-    local = np.stack([(xx + 0.5 - size / 2) / (size / 2), -(yy + 0.5 - size / 2) / (size / 2), -np.ones_like(xx)], -1)
+    local = np.stack([(xx - K[0, 2]) / K[0, 0], -(yy - K[1, 2]) / K[1, 1], -np.ones_like(xx)], -1)
     rays = local @ R.T
     points = np.full((size * size, 3), np.nan)
     ids = np.full(size * size, -1)
@@ -159,7 +202,7 @@ def validate(s, conditions=None):
     for condition in conditions:
         velocity = np.asarray(s['object_translation_per_frame']) if condition == 'moving' else np.zeros(3)
         for t in range(s['frames']):
-            target.location = np.asarray(s['target']['center']) + velocity * t
+            set_target_pose(target, s, condition, t)
             bpy.context.view_layer.update()
             active = objects + ([target] if condition != 'absent' else [])
             tree = bvh(active)[0]
@@ -188,6 +231,8 @@ def validate(s, conditions=None):
 
 
 def render_scene(s, root, conditions=None):
+    attached = s["generator_version"] == "v2"
+    size = s["reference_size"]
     safety = validate(s, conditions)
     if not safety['passed']:
         (root / 'rejected.json').write_text(json.dumps(dict(parent=s['id'], scene_hash=s['scene_hash'], reason=safety)))
@@ -209,11 +254,13 @@ def render_scene(s, root, conditions=None):
                     collection.remove(block)
         scene = bpy.context.scene
         scene.render.engine = 'BLENDER_EEVEE_NEXT'
-        scene.render.resolution_x = scene.render.resolution_y = 256
+        scene.render.resolution_x = scene.render.resolution_y = s["size"]
         scene.render.resolution_percentage = 100
         scene.render.image_settings.file_format = 'PNG'
         scene.render.image_settings.color_mode = 'RGB'
         scene.render.fps = 90
+        scene.render.use_motion_blur = False
+        scene.eevee.taa_render_samples = 64
         scene.world.color = (0.3, 0.3, 0.3)
         scene.view_settings.view_transform = 'Standard'
         rng = np.random.default_rng(s['seed'])
@@ -222,26 +269,30 @@ def render_scene(s, root, conditions=None):
             bpy.ops.mesh.primitive_cube_add(size=1, location=b['center'])
             o = bpy.context.object
             o.dimensions = b['size']
-            o.data.materials.append(material(rng, f'background_{i}'))
+            o.data.materials.append(material(rng, f'background_{i}', attached))
             objects.append(o)
         for i, spec in enumerate(s['diverse_objects']):
             o = shape(spec)
-            o.data.materials.append(material(rng, f'irregular_{i}'))
+            o.data.materials.append(material(rng, f'irregular_{i}', attached))
             objects.append(o)
-        target_mat = material(rng, 'target')
+        target_mat = material(rng, 'target', attached)
         target = None
         if condition != 'absent':
             target = shape(dict(family=s['target_family'], seed=s['target_mesh_seed'], center=s['target']['center'], size=s['target']['size'], rotation=s['target_rotation']))
             target.data.materials.append(target_mat)
             target['target'] = True
             objects.append(target)
+        if attached:
+            for obj in objects:
+                bake_scale(obj)
         bpy.ops.object.light_add(type='AREA', location=(0, 0, 3))
+        bpy.context.object.data.use_shadow = s["shadows"]
         bpy.context.object.data.energy = 250
         bpy.context.object.data.size = 6
         bpy.ops.object.camera_add()
         camera = bpy.context.object
         scene.camera = camera
-        camera.data.lens = 18
+        camera.data.lens = 18 / math.tan(math.radians(s["fov_deg"] / 2))
         camera.data.sensor_width = 36
         camera.data.sensor_fit = 'HORIZONTAL'
         camera.data.clip_start = 0.03
@@ -255,7 +306,7 @@ def render_scene(s, root, conditions=None):
             M[:3, 3] = C
             camera.matrix_world = Matrix(M.tolist())
             if target is not None:
-                target.location = np.asarray(s['target']['center']) + (np.asarray(s['object_translation_per_frame']) * t if condition == 'moving' else 0)
+                set_target_pose(target, s, condition, t)
             bpy.context.view_layer.update()
             tree, flags = bvh(objects)
             fields.append(reference(s, t, tree, flags))
@@ -267,12 +318,15 @@ def render_scene(s, root, conditions=None):
             moved = points.copy()
             if condition == 'moving':
                 moved[mask] += s['object_translation_per_frame']
-            end, z = project(s, moved, t + 1, 128)
-            yy, xx = np.mgrid[:128, :128]
+            if condition == 'rotating':
+                center = np.asarray(s['target']['center'])
+                moved[mask] = (points[mask] - center) @ spin_matrix(s, 1).T + center
+            end, z = project(s, moved, t + 1, size)
+            yy, xx = np.mgrid[:size, :size]
             flow = end - np.stack([xx, yy], -1)
             R, C = pose(s, t + 1)
-            valid = finite & (z > 0) & (end[..., 0] >= 0) & (end[..., 0] <= 127) & (end[..., 1] >= 0) & (end[..., 1] <= 127)
-            occluded = np.zeros((128, 128), bool)
+            valid = finite & (z > 0) & (end[..., 0] >= 0) & (end[..., 0] <= size - 1) & (end[..., 1] >= 0) & (end[..., 1] <= size - 1)
+            occluded = np.zeros((size, size), bool)
             for j in np.flatnonzero(valid):
                 p = moved.reshape(-1, 3)[j]
                 direction = p - C
@@ -283,6 +337,6 @@ def render_scene(s, root, conditions=None):
             valid &= ~occluded
             if not np.isfinite(flow).all() or not np.isfinite(Z).all() or (Z <= 0).any():
                 raise ValueError('Invalid world/camera: reject; do not impute')
-            np.savez_compressed(dest / f'{t:04d}_reference.npz', flow=flow.astype('float32'), depth=Z.astype('float32'), occupancy=mask, valid=valid, occluded=occluded, K_rgb=np.array([[128, 0, 127.5], [0, 128, 127.5], [0, 0, 1]]), K_flow=np.array([[64, 0, 63.5], [0, 64, 63.5], [0, 0, 1]]), dt=np.float64(1 / 90))
-    (root / 'complete.json').write_text(json.dumps(dict(scene_hash=s['scene_hash'], conditions=conditions, wall_seconds=time.monotonic() - started, blender=bpy.app.version_string, reference='World-space triangulated BVH, source rays and destination visibility, axial Z')))
+            np.savez_compressed(dest / f'{t:04d}_reference.npz', flow=flow.astype('float32'), depth=Z.astype('float32'), occupancy=mask, valid=valid, occluded=occluded, K_rgb=intrinsics(s['size'], s['fov_deg']), K_reference=intrinsics(size, s['fov_deg']), **({'K_flow': intrinsics(size, s['fov_deg'])} if not attached else {}), dt=np.float64(1 / 90))
+    (root / 'complete.json').write_text(json.dumps(dict(scene_hash=s['scene_hash'], generator_version=s['generator_version'], config_hash=s['config_hash'], render_settings=dict(samples=scene.eevee.taa_render_samples, motion_blur=scene.render.use_motion_blur, shadows=s['shadows'], view_transform=scene.view_settings.view_transform, display=scene.display_settings.display_device, look=scene.view_settings.look, exposure=scene.view_settings.exposure, gamma=scene.view_settings.gamma, world_color=list(scene.world.color)), conditions=conditions, wall_seconds=time.monotonic() - started, blender=bpy.app.version_string, reference='World-space triangulated BVH, source rays and destination visibility, axial Z')))
     print('PARENT_COMPLETE', s['id'], time.monotonic() - started, flush=True)

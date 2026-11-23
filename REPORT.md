@@ -60,3 +60,22 @@ The first training parent had a large first-render cost. The matched test parent
 The available disk space is smaller than the existing archive. Budget storage for raw renders, estimates and staging before the production plan. World-space texture coordinates and the mismatch between RGB and reference grids are visible in the code. Their effect on measured target motion still requires the paired photometric experiment. Keep the original and expanded tests separate in analyses. Preserve per-parent seed, candidate index and planner identity to make reproduction claims testable.
 
 Phase 0 changed no generator or release files. No geometric implementation changed, so this phase used direct archive comparisons and end-to-end renders. No pytest suite was run and no manuscript TODO was filled. The next review decision is whether to proceed to Phase 1.
+
+## Phase 1 — texture attachment and rotation in place
+
+The v2 CLI adds a matched rotating condition on request. A target's centre is fixed in world coordinates. Its signed angular speed about world +Z is recorded in degrees per second. Each source target surface hit is advanced by the exact rigid rotation about the mesh origin, then projected from the next camera and checked against the destination BVH. Validation uses the same target orientations. The existing camera clearance preflight checks sampled poses; continuous swept-volume certification for rotating meshes is still open.
+
+In generator/renderer.py the v2 material feeds both procedural patterns from object coordinates. Scale is applied to mesh coordinates and every world vertex checked to absolute tolerance 1e-6 m. A real open-floor CLI smoke test exposed float32 roundoff beyond that tolerance on a scale bake. In that case the renderer restores the original geometry, verifies it, and applies the metric scale in the shader. No material RNG draws were added. generator/worlds.py and generate.py supply the version, hashes, spin and configurable reference resolution. Default v2 references match RGB resolution; intrinsics derive from grid size and FOV. The completion record stores render and colour settings. The optional multi-interval flow extension is deferred.
+
+Evidence below comes from self-motion-flow-v2-phase1/pytest.txt, raft.txt and cli_checked.log in the surrounding workspace. validation/render_registration_fixture.py fixes the camera trajectory, lighting, object and motion for the material comparison. RGB MAE is on [0,1], averaged over valid eroded target interiors of the first interval. At reference size 128, both material conditions use identical area-downsampled RGB.
+
+| Material / grid | Motion | Geometric-warp MAE | Zero-flow MAE |
+|---|---|---:|---:|
+| World / 128 | Translation | 0.06459 | 0.01070 |
+| Object / 128 | Translation | 0.00963 | 0.08795 |
+| Object / 256 | Translation | 0.00643 | 0.09097 |
+| Object / 256 | Rotation in place | 0.00583 | 0.02944 |
+
+The phase-one RAFT check (raft_check.py, archived RAFT-Large weights, 20 updates on native RGB, output averaged and displacement scaled to 128) used the first interval and jointly valid target pixels. Mean geometric moving-minus-static vector magnitude was 2.7457 px/interval in both conditions. RAFT recovered 0.1166 before and 2.7380 after. These are measurements on one deliberately supra-pixel fixture; the subpixel regime and release-wide coverage remain open.
+
+The five passing pytest cases cover ray/plane depth, analytic projected displacement and round trip at both resolutions, frame-zero pixel identity, independent analytic spin endpoints, warp residuals, and a floor texture radial-power histogram over three frames (bin fractions in pytest.txt). Run with BLENDER set to the executable and pytest validation/test_render_registration.py -s. The normal CLI smoke test also wrote all four conditions, eight consecutive reference fields and a completion record with shadows disabled. New external evidence and renders are under self-motion-flow-v2-phase1. No manuscript TODO was filled. The next phase is split-wide validation; its duration and storage need an estimate first.

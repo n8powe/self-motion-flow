@@ -72,3 +72,23 @@ def make_scene(seed, split, j, frames):
     s = dict(id=ident, parent=ident, source_parent=ident, split=split, seed=seed, size=256, fov_deg=90, frames=frames, camera_R0=R.tolist(), camera_C0=C.tolist(), translation_per_frame=T.tolist(), rotation_per_frame=angular.tolist(), heading_az_deg=float(np.rad2deg(az) % 360), heading_el_deg=float(np.rad2deg(el)), boxes=boxes, diverse_objects=items, target=dict(center=center.tolist(), size=[diam] * 3), target_family=family, target_mesh_seed=int(g.integers(1, 2 ** 31)), target_rotation=[0, 0, float(g.uniform(-np.pi, np.pi))], geometry_family=family, world_type='open_floor' if open_floor else 'room', room_dimensions=[float(2 * w), float(2 * l), float(h)], condition='static', object_translation_per_frame=objectV.tolist())
     s['scene_hash'] = hashlib.sha256(json.dumps(s, sort_keys=True).encode()).hexdigest()
     return s
+
+def intrinsics(size, fov):
+    f = size / (2 * np.tan(np.deg2rad(fov / 2)))
+    c = (size - 1) / 2
+    return np.array([[f, 0, c], [0, f, c], [0, 0, 1]])
+
+
+def configure(scene, version, size, shadows, spin, conditions):
+    config = dict(generator_version=version, reference_size=size, shadows=shadows,
+                  target_spin_deg_s=spin, conditions=conditions)
+    def digest(record):
+        return hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
+    scene.update(config, config_hash=digest(config))
+    scene.pop('scene_hash', None)
+    scene['scene_hash'] = digest(scene)
+
+
+def spin_matrix(scene, frames):
+    # Positive rotation about world +Z through the target mesh origin.
+    return rotation([0, 0, np.deg2rad(scene['target_spin_deg_s']) * frames / 90])

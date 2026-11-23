@@ -7,7 +7,7 @@ import sys
 import io
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from compact import CompactCondition, passes, atomic, json_write
+from compact import ParentErrors, CompactCondition, passes, atomic, json_write
 
 import bpy
 import numpy as np
@@ -345,6 +345,7 @@ def render_scene(s, root, conditions=None):
         conditions = ['absent', 'static', 'moving'] if s['split'] == 'test' else ['static']
     compact = s.get("storage")=="compact-v2"
     checks = {}
+    parent_errors = ParentErrors(s) if compact else None
     first_present = None
     started = time.monotonic()
     for condition in conditions:
@@ -470,7 +471,7 @@ def render_scene(s, root, conditions=None):
                 if not np.isfinite(flow).all() or not np.isfinite(Z).all() or (Z <= 0).any():
                     raise ValueError('Invalid world/camera: reject; do not impute')
                 if compact:
-                    bundle.add(s,condition,t,k,flow,valid,occluded)
+                    bundle.add(s,condition,t,k,flow,valid,occluded,parent_errors)
                     continue
                 arrays.update({f"flow_k{k}": flow.astype("float32"), f"valid_k{k}":valid, f"occluded_k{k}":occluded})
             timing["destination_flow_visibility"] += time.perf_counter()-tick
@@ -503,5 +504,5 @@ def render_scene(s, root, conditions=None):
             mismatch = sum(int(np.any(im != images[0],axis=1).sum()) for im in images[1:])
             if mismatch:
                 raise RuntimeError(f"Frame-zero RGB mismatch: {mismatch} differing pixels")
-    json_write(root / 'complete.json',dict(self_check_passed=True if compact else None,checks=checks,timing=timing, scene_hash=s['scene_hash'], generator_version=s['generator_version'], config_hash=s['config_hash'], render_settings=dict(shared_initial_rgb=attached, persistent_data=scene.render.use_persistent_data, samples=scene.eevee.taa_render_samples, motion_blur=scene.render.use_motion_blur, shadows=s['shadows'], view_transform=scene.view_settings.view_transform, display=scene.display_settings.display_device, look=scene.view_settings.look, exposure=scene.view_settings.exposure, gamma=scene.view_settings.gamma, world_color=list(scene.world.color)), conditions=conditions, wall_seconds=time.monotonic() - started, blender=bpy.app.version_string, reference='World-space triangulated BVH, source rays and destination visibility, axial Z'))
+    json_write(root / 'complete.json',dict(self_check_passed=True if compact else None,pooled_flow_error=parent_errors.summary() if compact else None,checks=checks,timing=timing, scene_hash=s['scene_hash'], generator_version=s['generator_version'], config_hash=s['config_hash'], render_settings=dict(shared_initial_rgb=attached, persistent_data=scene.render.use_persistent_data, samples=scene.eevee.taa_render_samples, motion_blur=scene.render.use_motion_blur, shadows=s['shadows'], view_transform=scene.view_settings.view_transform, display=scene.display_settings.display_device, look=scene.view_settings.look, exposure=scene.view_settings.exposure, gamma=scene.view_settings.gamma, world_color=list(scene.world.color)), conditions=conditions, wall_seconds=time.monotonic() - started, blender=bpy.app.version_string, reference='World-space triangulated BVH, source rays and destination visibility, axial Z'))
     print('PARENT_COMPLETE', s['id'], time.monotonic() - started, flush=True)

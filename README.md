@@ -90,7 +90,20 @@ blender --background --factory-startup --python-exit-code 1 --python generator/g
 
 V2 uses metre-scale object-attached textures. Use `--reference-size` to change the square reference grid and `--no-shadows` to turn off area-light shadows. Scene and completion records include the generator version and configuration hash. Use `--config v1` to replay the earlier public sampler and world-space material at its original reference resolution. Reproducing archived deep100k parents requires their historic planner seeds (see REPORT.md).
 
-Each scene includes 256 × 256 RGB frames, its scene parameters, and 128 × 128 reference fields for each consecutive frame pair. The reference files store image displacement in pixels, start-frame axial depth in meters, target occupancy, endpoint validity, occlusion, frame interval and camera intrinsics for each grid. Each split also contains a loader-ready array with velocity in pixels/s and mean-one inverse depth. **Newly generated arrays use renderer ground truth. The bundled heading tutorial uses RAFT flow and estimated depth.** Use `--seed` for a new reproducible set of worlds and a fresh output location for each run. The split participates in seed derivation.
+New v2 outputs store native RGB PNGs, axial depth in metres (float32), instance labels (uint8), and bit-packed destination occlusion for each supported offset. Room and floor are encoded as 255 on disk. Target pixels have label 0. The per-parent scene record contains the camera poses, headings and target motion. Geometry below one decimal MB is included as a compressed mesh; the scene record specifies how to regenerate meshes. The old v1 samples and training tutorial retain their original format. New v2 training parents have stationary and translating conditions. Validation and test parents have all four conditions.
+
+From the repository root, load an interval with NumPy and Pillow:
+
+```python
+from smf.flow import load_field
+
+field = load_field(parent_dir, "translating", t=0, k=3)
+flow_px = field["flow"]     # source-grid (u, v) displacement over the interval
+valid = field["valid"]
+target = field["instance"] == 0
+```
+
+For stored offsets the loader combines exact ray-cast occlusion with geometric endpoint bounds. For any other in-clip offset it tests endpoint depth against the nearest destination pixel and returns `approximate=True`. This approximation is sensitive to depth boundaries. The lower-level NumPy function `derive_flow(depth, instance, scene, cond, t, k, occluded=mask)` takes the decoded source-aligned occlusion mask explicitly. Camera poses and source depth alone cannot determine exact destination occlusion.
 
 ### Customize the training and test sets
 

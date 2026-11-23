@@ -26,6 +26,30 @@ def json_write(path, record):
         f.write(json.dumps(record,indent=2,allow_nan=False).encode())
 
 
+class ParentErrors:
+    """Exact pooled quantile using only the upper tail needed for any valid count."""
+    def __init__(self,scene):
+        frames=scene["frames"]
+        upper=len(scene["conditions"])*scene["reference_size"]**2*sum(max(frames-k,0) for k in scene["flow_steps"])
+        self.capacity=int(np.ceil(upper*.001))+2
+        self.tail=np.empty(0)
+        self.count=0
+
+    def add(self,errors):
+        self.count+=errors.size
+        values=np.concatenate((self.tail,errors))
+        self.tail=(np.partition(values,-self.capacity)[-self.capacity:]
+                   if values.size>self.capacity else values)
+
+    def summary(self):
+        if not self.count:
+            return dict(valid_pixels=0,max_px=0.,p999_px=0.)
+        ordered=np.sort(self.tail)
+        pos=.999*(self.count-1) - (self.count-ordered.size)
+        return dict(valid_pixels=self.count,max_px=float(ordered[-1]),
+                    p999_px=float(np.interp(pos,np.arange(ordered.size),ordered)))
+
+
 class CompactCondition:
     def __init__(self, fields):
         self.depth=np.stack([row[1] for row in fields]).astype(np.float32)
@@ -39,13 +63,15 @@ class CompactCondition:
         self.shapes={}
         self.stats={}
 
-    def add(self,scene,cond,t,k,reference,valid,occluded):
+    def add(self,scene,cond,t,k,reference,valid,occluded,parent_errors=None):
         key=f"occluded_k{k}"
         self.packed.setdefault(key,[]).append(np.packbits(occluded))
         self.shapes[key+"_shape"]=(len(self.depth)-k,*occluded.shape)
         for dtype in (["float32","float16"] if scene.get("precision_trial") else ["float32"]):
             flow, derived_valid=derive_flow(self.depth[t].astype(dtype),self.instance[t],scene,cond,t,k,occluded=occluded)
             error=np.linalg.norm(flow[valid]-reference[valid],axis=-1)
+            if dtype=="float32" and parent_errors is not None:
+                parent_errors.add(error)
             record=self.stats.setdefault(dtype,dict(max_px=0.,worst_field_p999_px=0.,valid_disagreements=0))
             if error.size:
                 record["max_px"]=max(record["max_px"],float(error.max()))

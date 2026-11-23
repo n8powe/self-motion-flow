@@ -73,3 +73,14 @@ def test_phase_a_parent():
                     maximum=max(maximum,float(err.max()))
     print("Phase A maximum endpoint error (px)",maximum)
     assert maximum<=1e-3
+
+def test_pooled_error_quantile():
+    from compact import ParentErrors
+    rng=np.random.default_rng(17)
+    scene=dict(frames=16,reference_size=32,conditions=["stationary","translating"],flow_steps=[1,3,9])
+    collector=ParentErrors(scene)
+    samples=[rng.normal(size=700) for _ in range(30)]
+    samples[-1]*=100
+    for values in samples:
+        collector.add(values)
+    assert collector.summary()["p999_px"]==pytest.approx(np.percentile(np.concatenate(samples),99.9))

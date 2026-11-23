@@ -1,0 +1,191 @@
+﻿{
+  "fixation": {
+    "parent": "test_00004_c11fc955",
+    "frames": 4,
+    "conditions": [
+      "absent",
+      "stationary",
+      "translating",
+      "rotating"
+    ],
+    "steps": [
+      1,
+      3,
+      9
+    ],
+    "timing_seconds": {
+      "validation": 0.006139200006145984,
+      "bvh": 0.0019334002281539142,
+      "source_rays": 1.6283184999483638,
+      "eevee_png": 16.90499029989587,
+      "destination_flow_visibility": 0.8897549000685103,
+      "write_fields": 0.49841060006292537
+    },
+    "wall_seconds": 19.95300000003772,
+    "split_bytes": 25006395,
+    "frame0": {
+      "translating": {
+        "changed_pixels": 0,
+        "pixels": 65536,
+        "max_code": 0
+      },
+      "rotating": {
+        "changed_pixels": 0,
+        "pixels": 65536,
+        "max_code": 0
+      }
+    },
+    "visible_instances": [
+      -1,
+      0
+    ],
+    "first_rejections": {
+      "clutter-wall": 3,
+      "fixation-floor-occluded": 1
+    }
+  },
+  "isotropic": {
+    "parent": "test_00002_5a66ae37",
+    "frames": 31,
+    "conditions": [
+      "absent",
+      "stationary",
+      "translating",
+      "rotating"
+    ],
+    "steps": [
+      1,
+      3,
+      9
+    ],
+    "timing_seconds": {
+      "validation": 0.16318350000074133,
+      "bvh": 0.07179419993190095,
+      "source_rays": 13.940554999979213,
+      "eevee_png": 25.548895700194407,
+      "destination_flow_visibility": 20.46828740037745,
+      "write_fields": 6.121914899791591
+    },
+    "wall_seconds": 66.25,
+    "split_bytes": 257730597,
+    "frame0": {
+      "translating": {
+        "changed_pixels": 0,
+        "pixels": 65536,
+        "max_code": 0
+      },
+      "rotating": {
+        "changed_pixels": 0,
+        "pixels": 65536,
+        "max_code": 0
+      }
+    },
+    "visible_instances": [
+      -1,
+      0
+    ],
+    "first_rejections": {
+      "clutter-wall": 2
+    }
+  },
+  "locomotion": {
+    "parent": "test_00002_5a66ae37",
+    "frames": 4,
+    "conditions": [
+      "absent",
+      "stationary",
+      "translating",
+      "rotating"
+    ],
+    "steps": [
+      1,
+      3,
+      9
+    ],
+    "timing_seconds": {
+      "validation": 0.025690199981909245,
+      "bvh": 0.008404699736274779,
+      "source_rays": 1.761806000082288,
+      "eevee_png": 16.78566479991423,
+      "destination_flow_visibility": 0.9869407002115622,
+      "write_fields": 0.46333330002380535
+    },
+    "wall_seconds": 20.06299999996554,
+    "split_bytes": 23951466,
+    "frame0": {
+      "translating": {
+        "changed_pixels": 0,
+        "pixels": 65536,
+        "max_code": 0
+      },
+      "rotating": {
+        "changed_pixels": 0,
+        "pixels": 65536,
+        "max_code": 0
+      }
+    },
+    "visible_instances": [
+      -1,
+      0
+    ],
+    "first_rejections": {
+      "clutter-wall": 2
+    }
+  },
+  "illustrative_200_parents": {
+    "hours": 3.6805555555555554,
+    "GB": 51.5461194
+  },
+  "pytest-0_independent_material_test": {
+    "attached": {
+      "moving": {
+        "changed_pixels": 2,
+        "pixels": 65536,
+        "max_code": 1
+      },
+      "rotating": {
+        "changed_pixels": 0,
+        "pixels": 65536,
+        "max_code": 0
+      }
+    },
+    "native": {
+      "moving": {
+        "changed_pixels": 0,
+        "pixels": 65536,
+        "max_code": 0
+      },
+      "rotating": {
+        "changed_pixels": 0,
+        "pixels": 65536,
+        "max_code": 0
+      }
+    }
+  },
+  "pytest-1_independent_material_test": {
+    "attached": {
+      "moving": {
+        "changed_pixels": 2,
+        "pixels": 65536,
+        "max_code": 1
+      },
+      "rotating": {
+        "changed_pixels": 2,
+        "pixels": 65536,
+        "max_code": 1
+      }
+    },
+    "native": {
+      "moving": {
+        "changed_pixels": 2,
+        "pixels": 65536,
+        "max_code": 1
+      },
+      "rotating": {
+        "changed_pixels": 0,
+        "pixels": 65536,
+        "max_code": 0
+      }
+    }
+  }
+}

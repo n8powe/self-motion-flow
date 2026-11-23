@@ -1,0 +1,17 @@
+﻿...PASS placement checks
+PASS room/target/clutter instance labels
+Blender 4.3.2 (hash 32f5fdce0a0a built 2024-12-17 03:35:23)
+
+Blender quit
+.20 archived parents: all three per-frame vectors bit-identical
+....legacy moving target pixels 533 RGB MAE geometric/zero 0.064589806 0.010695412
+attached moving target pixels 533 RGB MAE geometric/zero 0.00963395 0.08795264
+attached rotating target pixels 533 RGB MAE geometric/zero 0.009921277 0.027605489
+native moving target pixels 2589 RGB MAE geometric/zero 0.006426179 0.09096555
+native rotating target pixels 2589 RGB MAE geometric/zero 0.0058332826 0.029439282
+.legacy floor radial power fractions [7.32999904e-01 1.27555257e-01 1.05407480e-01 2.30180255e-02
+ 8.55258792e-03 2.27502884e-03 1.74664931e-04 1.70515875e-05]
+attached floor radial power fractions [7.34111519e-01 1.27800522e-01 1.04818057e-01 2.24934920e-02
+ 8.35001850e-03 2.23805579e-03 1.71748697e-04 1.65871542e-05]
+..
+11 passed in 2.02s

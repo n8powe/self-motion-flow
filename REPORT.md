@@ -79,3 +79,27 @@ Evidence below comes from self-motion-flow-v2-phase1/pytest.txt, raft.txt and cl
 The phase-one RAFT check (raft_check.py, archived RAFT-Large weights, 20 updates on native RGB, output averaged and displacement scaled to 128) used the first interval and jointly valid target pixels. Mean geometric moving-minus-static vector magnitude was 2.7457 px/interval in both conditions. RAFT recovered 0.1166 before and 2.7380 after. These are measurements on one deliberately supra-pixel fixture; the subpixel regime and release-wide coverage remain open.
 
 The five passing pytest cases cover ray/plane depth, analytic projected displacement and round trip at both resolutions, frame-zero pixel identity, independent analytic spin endpoints, warp residuals, and a floor texture radial-power histogram over three frames (bin fractions in pytest.txt). Run with BLENDER set to the executable and pytest validation/test_render_registration.py -s. The normal CLI smoke test also wrote all four conditions, eight consecutive reference fields and a completion record with shadows disabled. New external evidence and renders are under self-motion-flow-v2-phase1. No manuscript TODO was filled. The next phase is split-wide validation; its duration and storage need an estimate first.
+
+## Round 2, Phase A — matched multi-interval generator
+
+Implemented camera and motion sampling in generator/trajectories.py and generator/worlds.py, interval and rejection metadata in generator/generate.py, and collision, incidence and direct multi-offset reference handling in generator/renderer.py. See results/methods_facts.md for the sampling and validation rules. The frozen archive, phase-one results and manuscript were left intact. The new dataset has not been produced.
+
+### Diagnostic results
+
+Run artifacts are in the workspace sibling self-motion-flow-v2-round2-a; results/phase_a/smoke.json summarizes the final runs. All three camera modes completed through the normal generator entry point. The main benchmark used one 31-frame isotropic parent with four conditions at 256 square and offsets 1, 3 and 9. The fixation and locomotion smoke runs used four-frame clips. The three mode tests reused the same candidate seed sequence intentionally and must never be pooled as disjoint release splits.
+
+| Stage | Seconds on benchmark parent |
+|---|---:|
+| Clearance and placement validation (timed separately) | 0.16 |
+| Frame BVH construction | 0.07 |
+| Source ray casting | 13.94 |
+| EEVEE rendering and PNG output | 25.55 |
+| Destination transport and visibility | 20.47 |
+| Reference file writes | 6.12 |
+| Renderer wall time after validation, including setup | 66.25 |
+
+Source: results/phase_a/smoke.json, validation/summarize_phase_a.py. The first parent includes first-render overhead. The split size also includes the convenience array. A simple multiplication by the proposed pilot size gives 3.68 hours and 51.55 decimal GB, before estimator inference or evaluation. This single-parent extrapolation is an approval warning, not a scheduling estimate for the full release.
+
+Pytest passed all 11 cases (results/phase_a/pytest.txt); the full regeneration test log is in the external run directory. Tests covered seeded v1 translation and rotation vectors bit-for-bit on 20 archived parents, explicit/fallback poses, heading direction, fps, fixation projection, plane and multi-step reprojection, placement, instance labels, texture registration and matched appearances. The optimized source collector retains the mathutils BVH and collects hits before NumPy conversion. All five sampled worlds had identical depth and projected endpoints versus the scalar collector (results/phase_a/backend.txt, validation/check_ray_backend.py).
+
+Independent frame-zero renders occasionally differed by one RGB code level. Persistent data did not eliminate the difference (results/phase_a/smoke.json). Blender exposed no EEVEE seed control in its scene settings (results/phase_a/seed_controls.txt). The final path verifies equality of frame-zero geometry across target-present conditions then uses a common initial RGB image. The absent condition is independently rendered. All three smoke runs had zero pixel differences between target-present first frames. Validation caught a small obstacle entirely inside the translating target's swept volume in a regression fixture, and real proposals were rejected for clutter-wall intersection or occluded fixation. Acceptance bias, particularly for dense rooms, remains a pilot question. Phase B will evaluate image registration, signal strength and estimator accuracy across scenes.

@@ -1,0 +1,8 @@
+﻿backend 0 depth_m 0.0 endpoint_px 0.0 seconds 0.13276649999897927 0.10100900003453717
+backend 1 depth_m 0.0 endpoint_px 0.0 seconds 0.1383032000157982 0.11745149997295812
+backend 2 depth_m 0.0 endpoint_px 0.0 seconds 0.1340593000059016 0.11349650000920519
+backend 3 depth_m 0.0 endpoint_px 0.0 seconds 0.13582480000331998 0.12589319999096915
+backend 4 depth_m 0.0 endpoint_px 0.0 seconds 0.12829719996079803 0.11032119998708367
+Blender 4.3.2 (hash 32f5fdce0a0a built 2024-12-17 03:35:23)
+
+Blender quit

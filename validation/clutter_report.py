@@ -3,6 +3,8 @@ import argparse
 import csv
 import gzip
 import json
+import shutil
+from collections import Counter
 from pathlib import Path
 import numpy as np
 from audit import stats
@@ -41,17 +43,31 @@ def main(args):
     if args.renders is None:return
     metrics=[]
     skipped=[]
+    placements=Counter()
+    drop_reasons=Counter()
     for p in sorted(args.renders.glob("*/*/*/scene.json")):
         if not p.with_name("complete.json").exists():
             skipped.append(str(p.parent));continue
         r=measure(p.with_name("complete.json"))
         s=json.loads(p.read_text())
+        for event in s["placement_events"]:
+            branch="view" if event["aimed"] else "room"
+            placements[(branch,event["dropped"])]+=1
+            if event["dropped"]:drop_reasons[event["reason"]]+=1
         r.update(frame0_fraction64=s["visible_clutter_fraction"],stratum=bin_id(s["visible_clutter_fraction"]),
                  group=p.parents[2].name)
         with np.load(p.parent/"cond_stationary.npz") as field:
             ids=field["instance"][0]
             r["frame0_fraction_native"]=float(((ids>0)&(ids<255)).mean())
             r["target_visible_at_start"]=bool((ids==0).any())
+            depth=field["depth"][0]
+            for quantile in [10,50,90]:
+                r[f"depth_q{quantile}_m"]=float(np.percentile(depth,quantile))
+            r["depth_q90_q10_ratio"]=r["depth_q90_m"]/r["depth_q10_m"]
+            log_z=np.log(depth)
+            edges=(np.count_nonzero(np.abs(np.diff(log_z,axis=0))>np.log(1.1))+
+                   np.count_nonzero(np.abs(np.diff(log_z,axis=1))>np.log(1.1)))
+            r["depth_edge_fraction"]=edges/(2*depth.size-sum(depth.shape))
         metrics.append(r)
     write_rows(out/"stratified_parents.csv",metrics)
     groups={}
@@ -74,7 +90,13 @@ def main(args):
     for dtype in ["float32","float16"]:
         summary[dtype]=dict(passed=sum(r[dtype+"_pass"] for r in metrics),parents=len(metrics),maximum_px=max(r[dtype+"_max_px"] for r in metrics),
             worst_field_p999_px=max(r[dtype+"_worst_p999_px"] for r in metrics),valid_disagreements=sum(r[dtype+"_valid_diff"] for r in metrics))
+    summary["placement_branch"]={b:dict(kept=placements[b,False],dropped=placements[b,True]) for b in ("view","room")}
+    summary["last_drop_reason"]=dict(drop_reasons)
+    summary["free_GB_after_15GB_reserve"]=shutil.disk_usage(args.renders).free/1e9-15
     summary["target_invisible_at_start"]=sum(not r["target_visible_at_start"] for r in metrics)
+    summary["target_invisible_by_stratum"]={i:sum(not r["target_visible_at_start"] for r in metrics if r["stratum"]==i) for i in range(4)}
+    summary["frame0_depth_by_stratum"]={i:{k:float(np.median([r[k] for r in metrics if r["stratum"]==i])) for k in
+        ["depth_q10_m","depth_q50_m","depth_q90_m","depth_q90_q10_ratio","depth_edge_fraction"]} for i in range(4)}
     summary["caps_GB"]={"core":120,"benchmark":40,"mini":5}
     summary["strata"]={i:dict(median_bytes_per_frame_condition={key:float(np.median([r[key] for r in metrics if r["stratum"]==i])) for key in metrics[0] if key.endswith("per_frame_condition")}) for i in range(4)}
     (out/"stratified_summary.json").write_text(json.dumps(summary,indent=2))

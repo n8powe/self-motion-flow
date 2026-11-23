@@ -1,0 +1,94 @@
+[
+  {
+    "k": 1,
+    "region": "background",
+    "parents": 60,
+    "pixels": 12072236,
+    "best_shift": [
+      0,
+      0
+    ],
+    "zero_flow_mae": 0.017262091381673127,
+    "geometric_mae": 0.004709681334639166,
+    "dx": -0.0032409877485400944,
+    "dy": -0.00013284402278482653,
+    "distance_px": 0.0032437091609108,
+    "positive_curvature": true,
+    "within_005_px": true,
+    "parent_weighted_fit": {
+      "dx": -0.002984998044989544,
+      "dy": -0.0005980190158380501,
+      "distance_px": 0.003044312742130038,
+      "positive_curvature": true
+    }
+  },
+  {
+    "k": 1,
+    "region": "rotating",
+    "parents": 31,
+    "pixels": 21750,
+    "best_shift": [
+      0,
+      0
+    ],
+    "zero_flow_mae": 0.023097242559001235,
+    "geometric_mae": 0.005406917020245106,
+    "dx": -0.006102510400273549,
+    "dy": 0.0021467642579513094,
+    "distance_px": 0.006469098079691177,
+    "positive_curvature": true,
+    "within_005_px": true,
+    "parent_weighted_fit": {
+      "dx": 0.005061800140825897,
+      "dy": 0.006855408294640667,
+      "distance_px": 0.008521645589432426,
+      "positive_curvature": true
+    }
+  },
+  {
+    "k": 1,
+    "region": "stationary",
+    "parents": 44,
+    "pixels": 28474,
+    "best_shift": [
+      0,
+      0
+    ],
+    "zero_flow_mae": 0.02319567056603131,
+    "geometric_mae": 0.005812354050192668,
+    "dx": -0.0015857014017485887,
+    "dy": 0.004018332569329532,
+    "distance_px": 0.004319889532527645,
+    "positive_curvature": true,
+    "within_005_px": true,
+    "parent_weighted_fit": {
+      "dx": 0.015439886208291977,
+      "dy": 0.012337366480807941,
+      "distance_px": 0.019763620564227802,
+      "positive_curvature": true
+    }
+  },
+  {
+    "k": 1,
+    "region": "translating",
+    "parents": 44,
+    "pixels": 28510,
+    "best_shift": [
+      0,
+      0
+    ],
+    "zero_flow_mae": 0.04104085500535507,
+    "geometric_mae": 0.006390104148473002,
+    "dx": -0.002634776173341284,
+    "dy": 0.0046307125010689775,
+    "distance_px": 0.005327808531766456,
+    "positive_curvature": true,
+    "within_005_px": true,
+    "parent_weighted_fit": {
+      "dx": 0.014468357270453942,
+      "dy": 0.011670418059520273,
+      "distance_px": 0.018588491595325166,
+      "positive_curvature": true
+    }
+  }
+]

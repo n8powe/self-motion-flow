@@ -1,0 +1,158 @@
+"""Build compact split shards in deterministic candidate order; verify before reclaiming staging."""
+import argparse
+import csv
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tarfile
+import time
+import uuid
+
+ROOT=Path(__file__).resolve().parents[1]
+BLENDER=Path("C:/Program Files/Blender Foundation/Blender 4.3/blender.exe")
+MASTER=2026112401
+SPLITS={"test_matched":(41,1000),"val_matched":(42,200),"fixation_test_matched":(43,500),"train_matched":(44,10000),
+        "pilot_test_matched":(141,60),"pilot_fixation_test_matched":(143,20),"pilot_train_matched":(144,100),"dry_run_matched":(241,20)}
+RESERVE=15_000_000_000
+BLOCK=1024*1024
+
+
+def sha(stream):
+    digest=hashlib.sha256()
+    while chunk:=stream.read(BLOCK):
+        digest.update(chunk)
+    return digest.hexdigest()
+
+
+def file_hash(path):
+    with path.open("rb") as f:return sha(f)
+
+
+def write_json(path,data):
+    temp=path.with_suffix(".tmp")
+    temp.write_text(json.dumps(data,indent=2))
+    os.replace(temp,path)
+
+
+def log(path,row):
+    with path.open("a") as f:print(json.dumps(row),file=f,flush=True)
+
+
+def validate_parent(p,split):
+    s=json.loads((p/"scene.json").read_text())
+    c=json.loads((p/"complete.json").read_text())
+    if not (s["split"]==split and s["id"]==p.name and c["self_check_passed"] and
+            c["scene_hash"]==s["scene_hash"] and c["config_hash"]==s["config_hash"]):
+        raise ValueError(f"Parent provenance mismatch: {p}")
+    expected={"complete.json","scene.json"}
+    if (p/"geometry.npz").exists():expected.add("geometry.npz")
+    conditions=["stationary","translating"] if "train" in split else ["absent","stationary","translating","rotating"]
+    if s["conditions"]!=conditions or s["frames"]!=(10 if "train" in split else 16):
+        raise ValueError(f"Incorrect clip design {p}")
+    for cond in conditions:
+        expected.add(f"cond_{cond}.npz")
+        expected.update(f"{cond}/{i:04d}.png" for i in range(s["frames"]))
+    actual={x.relative_to(p).as_posix() for x in p.rglob("*") if x.is_file()}
+    if expected!=actual:raise ValueError(f"Incomplete parent {p}: {actual ^ expected}")
+    for checks in c["checks"].values():
+        q=checks["float32"]
+        if q["max_px"]>1e-3 or q["worst_field_p999_px"]>1e-4 or q["valid_disagreements"]:
+            raise ValueError(f"Reference precision failure {p}")
+
+
+def archive(batch,tarpath,split):
+    members={}
+    parents=sorted(p for p in batch.iterdir() if p.is_dir())
+    for p in parents:validate_parent(p,split)
+    partial=tarpath.with_suffix(".tar.partial")
+    with tarfile.open(partial,"w") as tf:
+        for path in sorted(batch.rglob("*")):
+            if not path.is_file():continue
+            name=path.relative_to(batch).as_posix()
+            members[name]=file_hash(path)
+            tf.add(path,arcname=name,recursive=False)
+        data=json.dumps(members,sort_keys=True).encode()
+        info=tarfile.TarInfo("checksums.json")
+        info.size=len(data);tf.addfile(info,io.BytesIO(data))
+    if partial.stat().st_size>20_000_000_000:raise ValueError("Shard exceeds size cap")
+    digest=file_hash(partial)
+    with tarfile.open(partial) as tf:
+        stored=json.load(tf.extractfile("checksums.json"))
+        if stored!=members or {m.name for m in tf}!=set(members)|{"checksums.json"}:
+            raise ValueError("Shard inventory mismatch")
+        for name,want in members.items():
+            if sha(tf.extractfile(name))!=want:raise ValueError(f"Shard readback mismatch {name}")
+    if file_hash(partial)!=digest:raise ValueError("Shard digest changed")
+    os.replace(partial,tarpath)
+    return digest,len(parents)
+
+
+def run(a):
+    split_id,count=SPLITS[a.split]
+    root=a.out.resolve()/a.split
+    root.mkdir(parents=True,exist_ok=True)
+    manifest=root/"shards.json"
+    state=json.loads(manifest.read_text()) if manifest.exists() else []
+    for row in state:
+        if file_hash(root/row["tar"])!=row["sha256"]:raise ValueError("Resume checksum failed")
+    done=sum(s["parents"] for s in state)
+    start=state[-1]["next_candidate"] if state else 0
+    train="train" in a.split
+    per_parent=6_599_210 if train else (18_750_477 if "fixation" in a.split else 21_375_553)
+    if shutil.disk_usage(root).free-RESERVE<per_parent*(count-done+min(a.batch,count-done)):
+        raise OSError("Not enough free disk for projected split plus staging and reserve")
+    started=time.monotonic();initial=done
+    while done<count:
+        n=min(a.batch,count-done)
+        if shutil.disk_usage(root).free<RESERVE+2*n*per_parent:raise OSError("Paused at staging reserve")
+        stage=root/f"stage_{len(state):04d}"
+        split="train" if train else "test"
+        batch=stage/split
+        if stage.exists() and not batch.is_dir():
+            stage.rename(root/(stage.name+".interrupted_"+uuid.uuid4().hex[:8]))
+        if not batch.exists():
+            cmd=[str(BLENDER),"-b","--factory-startup","--python-exit-code","1","-P",str(ROOT/"generator/generate.py"),"--",
+                 "--out",str(stage),"--split",split,"--record-split",a.split,"--split-id",str(split_id),
+                 "--candidate-start",str(start),"--seed",str(MASTER),"--scenes",str(n),"--frames",str(10 if train else 16),
+                 "--camera-mode","fixation" if "fixation" in a.split else "isotropic"]
+            for attempt in range(2):
+                with (root/"blender.log").open("a") as f:
+                    rc=subprocess.run(cmd,stdout=f,stderr=subprocess.STDOUT).returncode
+                if rc==0:break
+                log(root/"failures.jsonl",dict(candidate_start=start,code=rc,attempt=attempt+1))
+                if attempt or (stage/split).with_suffix(".partial").joinpath("failed_parents.jsonl").exists():
+                    raise RuntimeError("Blender failed; inspect diagnostics")
+                if stage.exists():stage.rename(root/(stage.name+".failed_"+uuid.uuid4().hex[:8]))
+        with (batch/"placement_candidates.csv").open() as f:rows=list(csv.DictReader(f))
+        tarpath=root/f"{a.split}_{len(state):04d}.tar"
+        digest,actual=archive(batch,tarpath,a.split)
+        if actual!=n:raise ValueError("Wrong parent count")
+        start=int(rows[-1]["index"])+1
+        state.append(dict(tar=tarpath.name,sha256=digest,parents=n,next_candidate=start,bytes=tarpath.stat().st_size))
+        write_json(manifest,state)
+        done+=actual
+        # Only this exact, verified direct child is reclaimed.
+        if stage.resolve().parent!=root or not stage.name.startswith("stage_"):raise ValueError("Unsafe staging path")
+        shutil.rmtree(stage)
+        rate=(done-initial)/(time.monotonic()-started)
+        row=dict(split=a.split,complete=done,total=count,parents_per_hour=rate*3600,eta_hours=(count-done)/rate/3600,
+                 GB=sum(r["bytes"] for r in state)/1e9)
+        log(root/"progress.jsonl",row);print(json.dumps(row),flush=True)
+
+
+if __name__=="__main__":
+    ap=argparse.ArgumentParser()
+    ap.add_argument("split",choices=SPLITS);ap.add_argument("--out",type=Path,required=True);ap.add_argument("--batch",type=int,default=10)
+    args=ap.parse_args()
+    if not 1<=args.batch<=50:ap.error("batch must be between 1 and 50")
+    # Windows releases the advisory lock automatically on process exit.
+    import msvcrt
+    args.out.mkdir(parents=True,exist_ok=True)
+    with (args.out/(args.split+".lock")).open("a+b") as lock:
+        lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+        run(args)

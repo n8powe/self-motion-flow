@@ -39,11 +39,15 @@ def generate(args):
     rows = []
     rejection_counts = {}
     accepted = 0
-    split_id = ["train", "validation", "test"].index(args.split)
-    for index in range(10 * args.scenes + 10):
+    split_id = args.split_id if args.split_id is not None else ["train", "validation", "test"].index(args.split)
+    for index in range(args.candidate_start, args.candidate_start + 10 * args.scenes + 10):
         seed = int(np.random.SeedSequence([args.seed, split_id, index]).generate_state(1)[0])
         trace={}
         scene = make_scene(seed, args.split, index, args.frames, placement_trace=trace)
+        if args.record_split:
+            ident=f"{args.record_split}_{index:07d}_{seed:08x}"
+            scene.update(id=ident,parent=ident,source_parent=ident,split=args.record_split,
+                         master_seed=args.seed,split_id=split_id,candidate_index=index)
         after_near=len(scene["diverse_objects"])
         def log_candidate(reason):
             if args.config!="v2":return
@@ -154,6 +158,10 @@ if __name__ == "__main__":
     parser.add_argument("--gaze-pitch", type=float, default=-15.)
     parser.add_argument("--precision-trial",action="store_true",help="Compare float16 depth against reference during compact self-check")
     parser.add_argument("--p-view",type=float,default=.7,help="Probability of frame-zero frustum placement per clutter mesh")
+    parser.add_argument("--split-id",type=int)
+    parser.add_argument("--candidate-start",type=int,default=0)
+    parser.add_argument("--record-split",choices=["test_matched","val_matched","fixation_test_matched","train_matched",
+                        "pilot_test_matched","pilot_fixation_test_matched","pilot_train_matched","dry_run_matched"])
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
     if not 0<=args.p_view<=1: parser.error("p-view must be in [0,1]")
     args.flow_steps = sorted(set(map(int,(args.flow_steps or ("1" if args.config=="v1" else "1,3,9")).split(","))))

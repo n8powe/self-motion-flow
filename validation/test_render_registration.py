@@ -99,3 +99,16 @@ def test_stationary_texture_spectrum(renders):
             before = np.mean(hist, axis=0)
         else:
             assert abs(before-np.mean(hist, axis=0)).sum()/2 < 0.1
+
+def test_direct_multistep_and_instances(renders):
+    folder = renders / "native"
+    with np.load(folder / "absent/0000_reference.npz") as ref:
+        z = ref["depth"]
+        expected = -3*.005 * (z.shape[0]/2)/z
+        np.testing.assert_allclose(ref["flow_k3"][...,0], expected,atol=1e-5)
+        np.testing.assert_allclose(ref["flow_k3"][...,1],0,atol=1e-5)
+    for f in folder.glob("*/*_reference.npz"):
+        with np.load(f) as ref:
+            assert ref["instance"].dtype==np.int16
+            np.testing.assert_array_equal(ref["instance"]==0,ref["occupancy"])
+            assert ("flow_k3" in ref)==f.name.startswith("0000")

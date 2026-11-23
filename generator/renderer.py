@@ -2,6 +2,7 @@
 import json
 import math
 import time
+import shutil
 
 import bpy
 import numpy as np
@@ -120,7 +121,7 @@ def bake_scale(obj):
 
 def set_target_pose(target, s, condition, t):
     center = np.asarray(s['target']['center'])
-    if condition == 'moving':
+    if condition in ('moving','translating'):
         center = center + np.asarray(s['object_translation_per_frame']) * t
     target.location = center
     target.rotation_euler = s['target_rotation']
@@ -139,7 +140,7 @@ def bvh(objects):
         vertices.extend([obj.matrix_world @ v.co for v in obj.data.vertices])
         tri = [tuple((offset + i for i in t.vertices)) for t in obj.data.loop_triangles]
         faces.extend(tri)
-        target_ids.extend([obj.get('target', False)] * len(tri))
+        target_ids.extend([obj.get('instance', 0 if obj.get('target', False) else -1)] * len(tri))
     return (BVHTree.FromPolygons(vertices, faces, all_triangles=True), np.asarray(target_ids))
 
 
@@ -153,17 +154,31 @@ def reference(s, t, tree, target_flags):
     points = np.full((size * size, 3), np.nan)
     ids = np.full(size * size, -1)
     origin = Vector(C)
-    for i, r in enumerate(rays.reshape(-1, 3)):
-        hit, normal, idx, distance = tree.ray_cast(origin, Vector(r).normalized(), 200)
-        if hit is not None:
-            points[i] = hit
-            ids[i] = idx
+    if s.get("fast_reference", s.get("generator_version")=="v2"):
+        # Keep the same mathutils kernel and float32 normalization; collect
+        # all hits before converting to NumPy to avoid per-pixel assignments.
+        cast = tree.ray_cast
+        hits = (cast(origin,Vector(ray).normalized(),200) for ray in rays.reshape(-1,3))
+        data = [(tuple(hit), idx) if hit is not None else ((np.nan,)*3,-1)
+                for hit, _, idx, _ in hits]
+        xyz, ids = zip(*data)
+        points = np.asarray(xyz)
+        ids = np.asarray(ids)
+    else:
+        for i, r in enumerate(rays.reshape(-1, 3)):
+            hit, normal, idx, distance = tree.ray_cast(origin, Vector(r).normalized(), 200)
+            if hit is not None:
+                points[i] = hit
+                ids[i] = idx
     points = points.reshape(size, size, 3)
     Z = -((points - C) @ R)[..., 2]
-    mask = np.zeros(size * size, bool)
+    if s.get("generator_version") == "v2":
+        # Snap float32 BVH hits back to the exact source ray at measured axial Z.
+        points = C + rays * Z[...,None]
+    instance = np.full(size * size, -1, np.int16)
     take = ids >= 0
-    mask[take] = target_flags[ids[take]]
-    return (points, Z, mask.reshape(size, size), take.reshape(size, size))
+    instance[take] = target_flags[ids[take]]
+    return (points, Z, instance.reshape(size, size), take.reshape(size, size))
 
 
 def inside(tree, C):
@@ -177,6 +192,67 @@ def inside(tree, C):
         hits += 1
         point = hit + direction * 1e-05
     raise RuntimeError('Ray parity did not terminate')
+
+
+def collider(obj, sweep=None):
+    obj.data.calc_loop_triangles()
+    vertices = np.array([obj.matrix_world @ v.co for v in obj.data.vertices])
+    faces = [tuple(t.vertices) for t in obj.data.loop_triangles]
+    if sweep is not None:
+        # Boundary of a translated solid is contained in the two end meshes
+        # and the quads swept by its edges. Internal swept edges also lie in the solid.
+        n = len(vertices)
+        vertices = np.vstack([vertices, vertices+sweep])
+        faces += [tuple(n+i for i in tri) for tri in faces]
+        for edge in obj.data.edges:
+            i,j = edge.vertices
+            faces.extend([(i,j,n+j),(i,n+j,n+i)])
+    return vertices.min(0), vertices.max(0), BVHTree.FromPolygons(vertices,faces,all_triangles=True), vertices[0]
+
+
+def intersects(a,b):
+    # Face contact at a support plane is permissible within Blender precision.
+    if np.any(np.minimum(a[1],b[1])-np.maximum(a[0],b[0]) <= 1e-6):
+        return False
+    return bool(a[2].overlap(b[2])) or inside(a[2], b[3]) or inside(b[2], a[3])
+
+
+def placement_check(s, objects, target, conditions):
+    fixed = [collider(obj) for obj in objects]
+    walls = len(s["boxes"])
+    for i in range(walls,len(fixed)):
+        for j in range(i):
+            if intersects(fixed[i],fixed[j]):
+                return "clutter-wall" if j<walls else "clutter-clutter"
+    start = collider(target)
+    if any(intersects(start, b) for b in fixed):
+        return "stationary-target"
+    if "translating" in conditions:
+        travel = (s["frames"]-1)*np.array(s["object_translation_per_frame"])
+        swept = collider(target, travel)
+        # For containment of stationary geometry use the closed start mesh.
+        # Entry into the swept region otherwise crosses a swept boundary.
+        for b in fixed:
+            if np.any(np.minimum(swept[1],b[1])-np.maximum(swept[0],b[0])<=1e-6):
+                continue
+            # A small obstacle can be fully enclosed by the swept solid.
+            contained = start[2].ray_cast(Vector(b[3]),Vector(-travel).normalized(),np.linalg.norm(travel))[0]
+            if contained is not None or swept[2].overlap(b[2]):
+                return "translating-target-sweep"
+    if "fixation_point" in s:
+        C = np.array(s["camera_C0"])
+        delta = np.array(s["fixation_point"])-C
+        hit = bvh(objects+[target])[0].ray_cast(Vector(C),Vector(delta).normalized(),200)[0]
+        if hit is None or np.linalg.norm(np.array(hit)-s["fixation_point"])>1e-4:
+            return "fixation-floor-occluded"
+    if "rotating" in conditions:
+        for t in range(1,s["frames"]):
+            set_target_pose(target,s,"rotating",t)
+            bpy.context.view_layer.update()
+            rotated = collider(target)
+            if any(intersects(rotated,b) for b in fixed):
+                return "rotating-target-frame"
+    return None
 
 
 def validate(s, conditions=None):
@@ -198,9 +274,13 @@ def validate(s, conditions=None):
     background = bvh(objects)[0]
     if conditions is None:
         conditions = ['absent', 'static', 'moving'] if s['split'] == 'test' else ['static']
+    if "camera_poses" in s and s.get("generator_version") == "v2":
+        reason = placement_check(s, objects, target, conditions)
+        if reason:
+            return dict(passed=False, reason=reason)
     minimum = float('inf')
     for condition in conditions:
-        velocity = np.asarray(s['object_translation_per_frame']) if condition == 'moving' else np.zeros(3)
+        velocity = np.asarray(s['object_translation_per_frame']) if condition in ('moving','translating') else np.zeros(3)
         for t in range(s['frames']):
             set_target_pose(target, s, condition, t)
             bpy.context.view_layer.update()
@@ -233,13 +313,16 @@ def validate(s, conditions=None):
 def render_scene(s, root, conditions=None):
     attached = s["generator_version"] == "v2"
     size = s["reference_size"]
+    tick = time.perf_counter()
     safety = validate(s, conditions)
+    timing = dict(validation=time.perf_counter()-tick, bvh=0., source_rays=0., eevee_png=0., destination_flow_visibility=0., write_fields=0.)
     if not safety['passed']:
         (root / 'rejected.json').write_text(json.dumps(dict(parent=s['id'], scene_hash=s['scene_hash'], reason=safety)))
         return
     rng = np.random.default_rng(s['seed'])
     if conditions is None:
         conditions = ['absent', 'static', 'moving'] if s['split'] == 'test' else ['static']
+    first_present = None
     started = time.monotonic()
     for condition in conditions:
         dest = root / condition
@@ -258,7 +341,8 @@ def render_scene(s, root, conditions=None):
         scene.render.resolution_percentage = 100
         scene.render.image_settings.file_format = 'PNG'
         scene.render.image_settings.color_mode = 'RGB'
-        scene.render.fps = 90
+        scene.render.fps = s.get("fps",90)
+        scene.render.use_persistent_data = attached
         scene.render.use_motion_blur = False
         scene.eevee.taa_render_samples = 64
         scene.world.color = (0.3, 0.3, 0.3)
@@ -273,6 +357,7 @@ def render_scene(s, root, conditions=None):
             objects.append(o)
         for i, spec in enumerate(s['diverse_objects']):
             o = shape(spec)
+            o["instance"] = i+1
             o.data.materials.append(material(rng, f'irregular_{i}', attached))
             objects.append(o)
         target_mat = material(rng, 'target', attached)
@@ -308,35 +393,78 @@ def render_scene(s, root, conditions=None):
             if target is not None:
                 set_target_pose(target, s, condition, t)
             bpy.context.view_layer.update()
+            tick = time.perf_counter()
             tree, flags = bvh(objects)
+            timing["bvh"] += time.perf_counter()-tick
+            tick = time.perf_counter()
             fields.append(reference(s, t, tree, flags))
+            timing["source_rays"] += time.perf_counter()-tick
             trees.append(tree)
             scene.render.filepath = str(dest / f'{t:04d}.png')
-            bpy.ops.render.render(write_still=True)
+            tick = time.perf_counter()
+            if attached and t == 0 and condition != 'absent' and first_present is not None:
+                first_path, first_field = first_present
+                for expected, actual in zip(first_field, fields[0]):
+                    np.testing.assert_equal(actual, expected)
+                shutil.copyfile(first_path, scene.render.filepath)
+            else:
+                bpy.ops.render.render(write_still=True)
+                if attached and t == 0 and condition != 'absent':
+                    first_present = (scene.render.filepath, fields[0])
+            timing["eevee_png"] += time.perf_counter()-tick
         for t in range(s['frames'] - 1):
-            points, Z, mask, finite = fields[t]
-            moved = points.copy()
-            if condition == 'moving':
-                moved[mask] += s['object_translation_per_frame']
-            if condition == 'rotating':
-                center = np.asarray(s['target']['center'])
-                moved[mask] = (points[mask] - center) @ spin_matrix(s, 1).T + center
-            end, z = project(s, moved, t + 1, size)
-            yy, xx = np.mgrid[:size, :size]
-            flow = end - np.stack([xx, yy], -1)
-            R, C = pose(s, t + 1)
-            valid = finite & (z > 0) & (end[..., 0] >= 0) & (end[..., 0] <= size - 1) & (end[..., 1] >= 0) & (end[..., 1] <= size - 1)
-            occluded = np.zeros((size, size), bool)
-            for j in np.flatnonzero(valid):
-                p = moved.reshape(-1, 3)[j]
-                direction = p - C
-                distance = np.linalg.norm(direction)
-                hit, _, _, length = trees[t + 1].ray_cast(Vector(C), Vector(direction).normalized(), 200)
-                if hit is None or abs(length - distance) > 0.01 + 0.001 * distance:
-                    occluded.ravel()[j] = True
-            valid &= ~occluded
-            if not np.isfinite(flow).all() or not np.isfinite(Z).all() or (Z <= 0).any():
-                raise ValueError('Invalid world/camera: reject; do not impute')
-            np.savez_compressed(dest / f'{t:04d}_reference.npz', flow=flow.astype('float32'), depth=Z.astype('float32'), occupancy=mask, valid=valid, occluded=occluded, K_rgb=intrinsics(s['size'], s['fov_deg']), K_reference=intrinsics(size, s['fov_deg']), **({'K_flow': intrinsics(size, s['fov_deg'])} if not attached else {}), dt=np.float64(1 / 90))
-    (root / 'complete.json').write_text(json.dumps(dict(scene_hash=s['scene_hash'], generator_version=s['generator_version'], config_hash=s['config_hash'], render_settings=dict(samples=scene.eevee.taa_render_samples, motion_blur=scene.render.use_motion_blur, shadows=s['shadows'], view_transform=scene.view_settings.view_transform, display=scene.display_settings.display_device, look=scene.view_settings.look, exposure=scene.view_settings.exposure, gamma=scene.view_settings.gamma, world_color=list(scene.world.color)), conditions=conditions, wall_seconds=time.monotonic() - started, blender=bpy.app.version_string, reference='World-space triangulated BVH, source rays and destination visibility, axial Z')))
+            points, Z, instance, finite = fields[t]
+            mask = instance == 0
+            arrays = {}
+            tick = time.perf_counter()
+            for k in s.get("flow_steps",[1]):
+                if t+k >= s["frames"]:
+                    continue
+                moved = points.copy()
+                if condition in ('moving','translating'):
+                    moved[mask] += k*np.asarray(s['object_translation_per_frame'])
+                if condition == 'rotating':
+                    center = np.asarray(s['target']['center'])
+                    moved[mask] = (points[mask] - center) @ spin_matrix(s, k).T + center
+                end, z = project(s, moved, t + k, size)
+                yy, xx = np.mgrid[:size, :size]
+                flow = end - np.stack([xx, yy], -1)
+                R, C = pose(s, t + k)
+                valid = finite & (z > 0) & (end[..., 0] >= 0) & (end[..., 0] <= size - 1) & (end[..., 1] >= 0) & (end[..., 1] <= size - 1)
+                occluded = np.zeros((size, size), bool)
+                indices = np.flatnonzero(valid)
+                delta = moved.reshape(-1,3)[indices] - C
+                distances = np.linalg.norm(delta, axis=1)
+                origin = Vector(C)
+                ray_cast = trees[t+k].ray_cast
+                lengths = np.fromiter((ray_cast(origin, Vector(ray), 200)[3] or 0.
+                                       for ray in delta/distances[:,None]), dtype=float, count=len(indices))
+                occluded.ravel()[indices] = abs(lengths-distances) > 0.01 + 0.001*distances
+                valid &= ~occluded
+                if not np.isfinite(flow).all() or not np.isfinite(Z).all() or (Z <= 0).any():
+                    raise ValueError('Invalid world/camera: reject; do not impute')
+                arrays.update({f"flow_k{k}": flow.astype("float32"), f"valid_k{k}":valid, f"occluded_k{k}":occluded})
+            timing["destination_flow_visibility"] += time.perf_counter()-tick
+            tick = time.perf_counter()
+            np.savez_compressed(dest / f'{t:04d}_reference.npz', flow=arrays["flow_k1"], valid=arrays["valid_k1"],
+                                occluded=arrays["occluded_k1"], depth=Z.astype("float32"), occupancy=mask,
+                                K_rgb=intrinsics(s["size"],s["fov_deg"]), K_reference=intrinsics(size,s["fov_deg"]),
+                                dt=1/s.get("fps",90), **(dict(instance=instance, **arrays) if attached else
+                                dict(K_flow=intrinsics(size,s["fov_deg"]))))
+            timing["write_fields"] += time.perf_counter()-tick
+    if "camera_poses" in s:
+        from hashlib import sha256
+        first = {c: sha256((root/c/"0000.png").read_bytes()).hexdigest()
+                 for c in conditions if c != "absent"}
+        if len(set(first.values())) > 1:
+            # PNG metadata can differ. Compare decoded pixels before rejecting.
+            images = []
+            for c in first:
+                image = bpy.data.images.load(str(root/c/"0000.png"),check_existing=False)
+                images.append(np.array(image.pixels[:]).reshape(-1,4))
+                bpy.data.images.remove(image)
+            mismatch = sum(int(np.any(im != images[0],axis=1).sum()) for im in images[1:])
+            if mismatch:
+                raise RuntimeError(f"Frame-zero RGB mismatch: {mismatch} differing pixels")
+    (root / 'complete.json').write_text(json.dumps(dict(timing=timing, scene_hash=s['scene_hash'], generator_version=s['generator_version'], config_hash=s['config_hash'], render_settings=dict(shared_initial_rgb=attached, persistent_data=scene.render.use_persistent_data, samples=scene.eevee.taa_render_samples, motion_blur=scene.render.use_motion_blur, shadows=s['shadows'], view_transform=scene.view_settings.view_transform, display=scene.display_settings.display_device, look=scene.view_settings.look, exposure=scene.view_settings.exposure, gamma=scene.view_settings.gamma, world_color=list(scene.world.color)), conditions=conditions, wall_seconds=time.monotonic() - started, blender=bpy.app.version_string, reference='World-space triangulated BVH, source rays and destination visibility, axial Z')))
     print('PARENT_COMPLETE', s['id'], time.monotonic() - started, flush=True)

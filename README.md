@@ -73,7 +73,7 @@ To train on a full or generated dataset, run `python train_heading.py --data PAT
 
 ## Generate additional scenes with Blender
 
-The [standalone generator](generator/generate.py) uses the procedural worlds, camera paths, textures, mesh ray casting and visibility checks from the 100k dataset. Run these commands from the repository root with Blender 4.3 on your path. The first command makes a test scene in all three target conditions. The next two generate the stationary training and validation inputs for the heading example.
+The [standalone generator](generator/generate.py) uses the procedural worlds, camera paths, textures, mesh ray casting and visibility checks from the 100k dataset. Run these commands from the repository root with Blender 4.3 on your path. The first command makes a test scene in all four v2 target conditions. The next two generate the stationary training and validation inputs for the heading example.
 
 ```sh
 blender --background --factory-startup --python-exit-code 1 --python generator/generate.py -- --out generated/demo --split test --scenes 1 --frames 3
@@ -82,7 +82,7 @@ blender --background --factory-startup --python-exit-code 1 --python generator/g
 python train_heading.py --data generated/demo
 ```
 
-To add a target that spins **in place**, use the following example. Every parent gains a separate `rotating` condition. The target centre stays fixed in world space while the mesh and its texture rotate about world +Z. Camera motion continues. Positive speeds follow the right-hand rule and negative speeds reverse direction. The `static` condition remains the matched control. On training or validation splits this option explicitly introduces independent target motion.
+Matched v2 splits include a target that spins **in place**. Each parent has its own sampled spin rate. The following example overrides it. The target centre stays fixed in world space while the mesh and its texture rotate about world +Z. Camera motion continues. Positive speeds follow the right-hand rule and negative speeds reverse direction. The `stationary` condition remains the matched control. On training or validation splits this option explicitly introduces independent target motion.
 
 ```sh
 blender --background --factory-startup --python-exit-code 1 --python generator/generate.py -- --config v2 --out generated/v2_spin --split test --scenes 1 --frames 6 --target-spin-deg-s 180
@@ -104,7 +104,7 @@ This produces 160 fields from 16 independent scenes: 80 stationary and 80 moving
 
 | Option | Effect |
 | --- | --- |
-| `--split` | Selects train, validation or test. Test renders absent, stationary and moving conditions for every camera path. |
+| `--split` | Selects train, validation or test. V2 test renders absent, stationary, translating and rotating conditions for every camera path. |
 | `--scenes` | Number of accepted parent scenes per split (default 4). |
 | `--frames` | RGB frames per scene and condition (default 6). Each sequence yields one fewer flow interval, at 90 Hz. |
 | `--seed` | Changes the reproducible set of layouts and trajectories (default 721). Each split has its own seed stream. |
@@ -135,3 +135,9 @@ The first axis follows the condition order in [metadata.json](sample/metadata.js
 | `valid` | 3 × 128 × 128 | Boolean renderer-derived validity for the reference flow. |
 
 Positive horizontal flow points right and positive vertical flow points down in image coordinates. Multiply velocity by `dt_seconds` to obtain displacement across the interval. Inverse axial depth is divided by its per-field spatial mean. The arrays are supplied before training-set standardization. The original test uses a different pixel grid, so express velocities on a common grid before comparing their magnitudes across resolutions.
+
+### V2 camera paths and interval fields
+
+Use `--camera-mode isotropic` for full-sphere translations. `--camera-mode fixation` selects a forward floor point along the original view's downward vertical meridian. Set its angular range with `--fixation-eccentricity MIN MAX` and its minimum distance in metres with `--fixation-min-distance`. The renderer checks visibility in the initial scene. The optical axis follows that world point at zero roll. `--camera-mode locomotion` draws heading around camera forward from a von Mises?Fisher distribution. Use `--kappa` for concentration, `--walk-speed MIN MAX` for log-uniform m/s and `--gaze-pitch` for initial pitch in degrees (negative looks down).
+
+Set `--fps` to change the sampling interval at fixed physical speeds. The default `--flow-steps 1,3,9` stores direct endpoint flow in reference-grid pixels, validity and occlusion only when the destination frame exists. Each reference includes an int16 instance map. Room and floor are ?1, target is 0, and clutter indices start at 1. Per-frame poses and camera-frame headings are in scene.json. Split manifests report source-interval heading. Rejected candidates have a reason record. Contact within one micrometre at a support plane is allowed. The translating-target collision test covers the continuous straight path; the rotating-target check uses the union of rendered poses.

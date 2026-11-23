@@ -58,7 +58,7 @@ python train_heading.py --save heading_model.npz
 
 The tutorial contains one stationary-world field from each of 512 training scenes and 128 separate validation scenes. We spatially averaged the original estimated fields onto a 16 × 16 grid and converted flow to pixels/s on that grid. The readout pools the inputs onto an 8 × 8 grid, normalizes flow by its field RMS, then fits three outputs by ridge regression. Validation error is the angle between predicted and true heading, averaged within each scene and then across scenes. On the bundled subset the flow-and-depth example gives **22.53°**, flow alone gives **20.95°**, and predicting the training-set mean direction gives **95.48°**. These figures describe this linear tutorial on the bundled split.
 
-The [NumPy loader](data.py) memory-maps the fields and looks up each label by its manifest row. It works with the bundled tutorial, the frozen full splits and the generator output.
+The [NumPy loader](data.py) memory-maps the fields and looks up each label by its manifest row. It works with the bundled tutorial, the frozen full splits and v1-format generator output.
 
 ```python
 from data import HeadingDataset
@@ -69,7 +69,7 @@ flow, relative_inverse_depth = field[:2], field[2]
 right, up, forward = heading
 ```
 
-To train on a full or generated dataset, run `python train_heading.py --data PATH_TO_DATA`. The [subset builder](make_heading_sample.py) records source indices so the tutorial can be reproduced from the full arrays.
+To train on a v1-format full or generated dataset, run `python train_heading.py --data PATH_TO_DATA`. The [subset builder](make_heading_sample.py) records source indices so the tutorial can be reproduced from the full arrays.
 
 ## Generate additional scenes with Blender
 
@@ -77,9 +77,9 @@ The [standalone generator](generator/generate.py) uses the procedural worlds, ca
 
 ```sh
 blender --background --factory-startup --python-exit-code 1 --python generator/generate.py -- --out generated/demo --split test --scenes 1 --frames 3
-blender --background --factory-startup --python-exit-code 1 --python generator/generate.py -- --out generated/demo --split train --scenes 16 --frames 3
-blender --background --factory-startup --python-exit-code 1 --python generator/generate.py -- --out generated/demo --split validation --scenes 8 --frames 3
-python train_heading.py --data generated/demo
+blender --background --factory-startup --python-exit-code 1 --python generator/generate.py -- --config v1 --out generated/tutorial --split train --scenes 16 --frames 3
+blender --background --factory-startup --python-exit-code 1 --python generator/generate.py -- --config v1 --out generated/tutorial --split validation --scenes 8 --frames 3
+python train_heading.py --data generated/tutorial
 ```
 
 Matched v2 splits include a target that spins **in place**. Each parent has its own sampled spin rate. The following example overrides it. The target centre stays fixed in world space while the mesh and its texture rotate about world +Z. Camera motion continues. Positive speeds follow the right-hand rule and negative speeds reverse direction. The `stationary` condition remains the matched control. On training or validation splits this option explicitly introduces independent target motion.

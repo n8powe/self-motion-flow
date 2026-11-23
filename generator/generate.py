@@ -56,7 +56,6 @@ def generate(args):
                                    fixation_min_distance=args.fixation_min_distance, kappa=args.kappa,
                                    walk_speed=args.walk_speed, gaze_pitch=args.gaze_pitch,
                                    spin_override=args.target_spin_deg_s, frames=args.frames, storage="compact-v2", precision_trial=args.precision_trial)
-                if args.config=="v2":
                     scene["mesh_recipe"] = "generator/renderer.py shape(); generator/worlds.py; use boxes, diverse_objects, target family, mesh seeds, scales and rotations in this record"
                     sampled = dict(clutter_count=len(scene["diverse_objects"]),target_speed_m_s=scene["target_speed_m_s"],
                                    target_spin_deg_s=spin,camera_speed_m_s=scene["camera_speed_m_s"])
@@ -110,7 +109,7 @@ def generate(args):
         writer.writeheader()
         writer.writerows(rows)
     stage.rename(destination)
-    print(f"Saved {count} reference fields in {destination}", flush=True)
+    print(f"Saved {accepted} parents and {count} unit-interval manifest rows in {destination}", flush=True)
 
 
 if __name__ == "__main__":

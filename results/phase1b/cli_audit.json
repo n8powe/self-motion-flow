@@ -1,0 +1,57 @@
+{
+  "fixed": {
+    "n": 1,
+    "accepted": 1,
+    "acceptance": 1.0,
+    "requested_zero_share": 0.0,
+    "requested_total": 5,
+    "after_near_total": 5,
+    "accepted_realized_total": 5,
+    "predecision_positive_request_zero_visible": 0.0,
+    "visible_all_accepted_p10_median_p90": [
+      0.65966796875,
+      0.65966796875,
+      0.65966796875
+    ],
+    "visible_positive_request_p10_median_p90": [
+      0.65966796875,
+      0.65966796875,
+      0.65966796875
+    ],
+    "positive_request_accepted": 1,
+    "requested_counts": {
+      "5": 1
+    },
+    "realized_counts": {
+      "5": 1
+    },
+    "count_transitions": {
+      "5->5": 1
+    },
+    "count_KS": 0.0,
+    "rejections": {},
+    "acceptance_by": {
+      "requested": {
+        "5": {
+          "candidates": 1,
+          "accepted": 1,
+          "acceptance": 1.0
+        }
+      },
+      "room_area_m2": {
+        "open_floor": {
+          "candidates": 1,
+          "accepted": 1,
+          "acceptance": 1.0
+        }
+      },
+      "area_by_requested": {
+        "open_floor / 5": {
+          "candidates": 1,
+          "accepted": 1,
+          "acceptance": 1.0
+        }
+      }
+    }
+  }
+}

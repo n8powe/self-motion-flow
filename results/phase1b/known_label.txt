@@ -1,0 +1,1 @@
+Independent centre rays [clutter,target,floor]: [1, 0, 255] clutter pixels 1054

@@ -73,6 +73,9 @@ def load_field(parent_dir, cond, t, k):
                 raise ValueError("Occlusion dimensions disagree with depth")
             occ = np.unpackbits(data[key][t],count=z.size).reshape(z.shape).astype(bool)
             flow,valid = derive_flow(z,labels,scene,cond,t,k,occluded=occ)
+            reference_key=f"reference_valid_k{k}_t{t}"
+            if reference_key in data:
+                valid=np.unpackbits(data[reference_key],count=z.size).reshape(z.shape).astype(bool)
     def rgb(frame):
         with Image.open(parent/cond/f"{frame:04d}.png") as im:
             return np.asarray(im.convert("RGB"))

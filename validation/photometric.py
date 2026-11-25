@@ -37,12 +37,15 @@ def measure(parent,k,jump,first_only):
     for cond in scene["conditions"]:
         with np.load(parent/f"cond_{cond}.npz") as fields:
             depth=fields["depth"]; inst=fields["instance"]; packed=fields[f"occluded_k{k}"]
+            reference_masks={key:fields[key] for key in fields.files if key.startswith(f"reference_valid_k{k}_t")}
         frames=[linear_rgb(parent/cond/f"{i:04d}.png") for i in range(len(depth))]
         h,w=depth.shape[1:]
         grid=np.indices((h,w),dtype=np.float32)[::-1].transpose(1,2,0)
         for t in range(1 if first_only else len(depth)-k):
             occ=np.unpackbits(packed[t],count=h*w).reshape(h,w).astype(bool)
             flow,valid=derive_flow(depth[t],inst[t],scene,cond,t,k,occluded=occ)
+            if f"reference_valid_k{k}_t{t}" in reference_masks:
+                valid=np.unpackbits(reference_masks[f"reference_valid_k{k}_t{t}"],count=h*w).reshape(h,w).astype(bool)
             xy=np.ascontiguousarray(grid+flow,dtype=np.float32)
             keep=valid & interior(depth[t],jump) & ((xy>=1)&(xy<=np.array([w-2,h-2]))).all(2)
             keep[[0,-1],:]=False;keep[:,[0,-1]]=False

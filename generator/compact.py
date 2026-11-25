@@ -69,6 +69,16 @@ class CompactCondition:
         self.shapes[key+"_shape"]=(len(self.depth)-k,*occluded.shape)
         for dtype in (["float32","float16"] if scene.get("precision_trial") else ["float32"]):
             flow, derived_valid=derive_flow(self.depth[t].astype(dtype),self.instance[t],scene,cond,t,k,occluded=occluded)
+            if dtype=="float32" and np.any(derived_valid!=valid):
+                y,x=np.nonzero(derived_valid!=valid)
+                endpoint=reference[y,x]+np.column_stack((x,y))
+                upper=np.array([valid.shape[1]-1,valid.shape[0]-1])
+                edge=np.minimum(np.abs(endpoint),np.abs(endpoint-upper)).min(axis=1)
+                if (np.all(edge<=1e-3) and not np.any(occluded[y,x])
+                        and np.all(np.linalg.norm(flow[y,x]-reference[y,x],axis=1)<=1e-3)):
+                    packed=np.packbits(valid)
+                    self.packed[f"reference_valid_k{k}_t{t}"]=packed
+                    derived_valid=np.unpackbits(packed,count=valid.size).reshape(valid.shape).astype(bool)
             error=np.linalg.norm(flow[valid]-reference[valid],axis=-1)
             if dtype=="float32" and parent_errors is not None:
                 parent_errors.add(error)

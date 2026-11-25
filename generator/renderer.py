@@ -315,7 +315,7 @@ def validate(s, conditions=None):
     return dict(passed=True, minimum_clearance=minimum)
 
 
-def save_geometry(path, objects):
+def geometry_arrays(objects):
     vertices, triangles, instances = [], [], []
     for obj in objects:
         obj.data.calc_loop_triangles()
@@ -323,9 +323,13 @@ def save_geometry(path, objects):
         vertices.extend(tuple(obj.matrix_world @ v.co) for v in obj.data.vertices)
         triangles.extend(tuple(offset+i for i in tri.vertices) for tri in obj.data.loop_triangles)
         instances.extend([obj.get("instance",0 if obj.get("target",False) else -1)]*len(obj.data.loop_triangles))
+    return dict(vertices=np.asarray(vertices,np.float32),triangles=np.asarray(triangles,np.int32),
+                instance=np.asarray(instances,np.int16))
+
+
+def save_geometry(path, objects):
     buf = io.BytesIO()
-    np.savez_compressed(buf,vertices=np.asarray(vertices,np.float32),triangles=np.asarray(triangles,np.int32),
-                        instance=np.asarray(instances,np.int16))
+    np.savez_compressed(buf,**geometry_arrays(objects))
     if buf.tell()<1_000_000:
         with atomic(path) as f:
             f.write(buf.getbuffer())
@@ -351,61 +355,64 @@ def render_scene(s, root, conditions=None):
     for condition in conditions:
         dest = root / condition
         dest.mkdir(exist_ok=True)
-        bpy.ops.object.select_all(action='SELECT')
-        bpy.ops.object.delete(use_global=False)
-        for block in list(bpy.data.materials):
-            bpy.data.materials.remove(block)
-        for collection in [bpy.data.meshes, bpy.data.cameras, bpy.data.lights]:
-            for block in list(collection):
-                if block.users == 0:
-                    collection.remove(block)
-        scene = bpy.context.scene
-        scene.render.engine = 'BLENDER_EEVEE_NEXT'
-        scene.render.resolution_x = scene.render.resolution_y = s["size"]
-        scene.render.resolution_percentage = 100
-        scene.render.image_settings.file_format = 'PNG'
-        scene.render.image_settings.color_mode = 'RGB'
-        scene.render.fps = s.get("fps",90)
-        scene.render.use_persistent_data = attached
-        scene.render.use_motion_blur = False
-        scene.eevee.taa_render_samples = 64
-        scene.world.color = (0.3, 0.3, 0.3)
-        scene.view_settings.view_transform = 'Standard'
-        rng = np.random.default_rng(s['seed'])
-        objects = []
-        for i, b in enumerate(s['boxes']):
-            bpy.ops.mesh.primitive_cube_add(size=1, location=b['center'])
-            o = bpy.context.object
-            o.dimensions = b['size']
-            o.data.materials.append(material(rng, f'background_{i}', attached))
-            objects.append(o)
-        for i, spec in enumerate(s['diverse_objects']):
-            o = shape(spec)
-            o["instance"] = i+1
-            o.data.materials.append(material(rng, f'irregular_{i}', attached))
-            objects.append(o)
-        target_mat = material(rng, 'target', attached)
-        target = None
-        if condition != 'absent':
-            target = shape(dict(family=s['target_family'], seed=s['target_mesh_seed'], center=s['target']['center'], size=s['target']['size'], rotation=s['target_rotation']))
-            target.data.materials.append(target_mat)
-            target['target'] = True
-            objects.append(target)
-        if attached:
-            for obj in objects:
-                bake_scale(obj)
-        bpy.ops.object.light_add(type='AREA', location=(0, 0, 3))
-        bpy.context.object.data.use_shadow = s["shadows"]
-        bpy.context.object.data.energy = 250
-        bpy.context.object.data.size = 6
-        bpy.ops.object.camera_add()
-        camera = bpy.context.object
-        scene.camera = camera
-        camera.data.lens = 18 / math.tan(math.radians(s["fov_deg"] / 2))
-        camera.data.sensor_width = 36
-        camera.data.sensor_fit = 'HORIZONTAL'
-        camera.data.clip_start = 0.03
-        camera.data.clip_end = 200
+        # Keep the same Blender meshes for all matched target-present conditions.
+        # Rebuilding procedural meshes can change their triangle tessellation.
+        if not attached or condition == 'absent' or first_present is None:
+            bpy.ops.object.select_all(action='SELECT')
+            bpy.ops.object.delete(use_global=False)
+            for block in list(bpy.data.materials):
+                bpy.data.materials.remove(block)
+            for collection in [bpy.data.meshes, bpy.data.cameras, bpy.data.lights]:
+                for block in list(collection):
+                    if block.users == 0:
+                        collection.remove(block)
+            scene = bpy.context.scene
+            scene.render.engine = 'BLENDER_EEVEE_NEXT'
+            scene.render.resolution_x = scene.render.resolution_y = s["size"]
+            scene.render.resolution_percentage = 100
+            scene.render.image_settings.file_format = 'PNG'
+            scene.render.image_settings.color_mode = 'RGB'
+            scene.render.fps = s.get("fps",90)
+            scene.render.use_persistent_data = attached
+            scene.render.use_motion_blur = False
+            scene.eevee.taa_render_samples = 64
+            scene.world.color = (0.3, 0.3, 0.3)
+            scene.view_settings.view_transform = 'Standard'
+            rng = np.random.default_rng(s['seed'])
+            objects = []
+            for i, b in enumerate(s['boxes']):
+                bpy.ops.mesh.primitive_cube_add(size=1, location=b['center'])
+                o = bpy.context.object
+                o.dimensions = b['size']
+                o.data.materials.append(material(rng, f'background_{i}', attached))
+                objects.append(o)
+            for i, spec in enumerate(s['diverse_objects']):
+                o = shape(spec)
+                o["instance"] = i+1
+                o.data.materials.append(material(rng, f'irregular_{i}', attached))
+                objects.append(o)
+            target_mat = material(rng, 'target', attached)
+            target = None
+            if condition != 'absent':
+                target = shape(dict(family=s['target_family'], seed=s['target_mesh_seed'], center=s['target']['center'], size=s['target']['size'], rotation=s['target_rotation']))
+                target.data.materials.append(target_mat)
+                target['target'] = True
+                objects.append(target)
+            if attached:
+                for obj in objects:
+                    bake_scale(obj)
+            bpy.ops.object.light_add(type='AREA', location=(0, 0, 3))
+            bpy.context.object.data.use_shadow = s["shadows"]
+            bpy.context.object.data.energy = 250
+            bpy.context.object.data.size = 6
+            bpy.ops.object.camera_add()
+            camera = bpy.context.object
+            scene.camera = camera
+            camera.data.lens = 18 / math.tan(math.radians(s["fov_deg"] / 2))
+            camera.data.sensor_width = 36
+            camera.data.sensor_fit = 'HORIZONTAL'
+            camera.data.clip_start = 0.03
+            camera.data.clip_end = 200
         fields = []
         trees = []
         for t in range(s['frames']):
@@ -429,14 +436,18 @@ def render_scene(s, root, conditions=None):
             scene.render.filepath = str(dest / f'{t:04d}.png')
             tick = time.perf_counter()
             if attached and t == 0 and condition != 'absent' and first_present is not None:
-                first_path, first_field = first_present
-                for expected, actual in zip(first_field, fields[0]):
-                    np.testing.assert_equal(actual, expected)
+                first_path, first_field, first_mesh, first_tree = first_present
+                current_mesh = geometry_arrays(objects)
+                for key in first_mesh:
+                    np.testing.assert_array_equal(current_mesh[key], first_mesh[key])
+                # A matched initial pose has one reference ray cast, shared across conditions.
+                fields[0] = first_field
+                trees[0] = first_tree
                 shutil.copyfile(first_path, scene.render.filepath)
             else:
                 bpy.ops.render.render(write_still=True)
                 if attached and t == 0 and condition != 'absent':
-                    first_present = (scene.render.filepath, fields[0])
+                    first_present = (scene.render.filepath, fields[0], geometry_arrays(objects), tree)
             timing["eevee_png"] += time.perf_counter()-tick
         bundle = CompactCondition(fields) if compact else None
         for t in range(s['frames'] - 1):

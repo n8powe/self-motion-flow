@@ -160,3 +160,49 @@ Set `--fps` to change the sampling interval at fixed physical speeds. The defaul
 New v2 scenes retain the original draw of 0, 2, 5, 10, 20 or 35 requested objects. With default `--p-view 0.7`, each requested mesh independently enters the view-directed branch with probability 0.7. Its centre lies on a random ray in a 100° square frustum, with radial distance log-uniform from 0.5 m to the first room or floor hit. A ray without a reachable far surface is retried. The other branch samples room-plan coordinates and places the actual bottom of the mesh on the floor. Open-floor worlds use the same rule. The camera path and orientation are unchanged.
 
 The target is allocated before clutter, so later meshes must clear its static, translating and rotating geometry as applicable. Conflicting meshes are re-placed up to 20 times after the initial proposal. The camera path and fixation sightline are protected. Scene records include requested and realized parameters, per-object attempts, drop reasons and the frame-zero visible clutter fraction on a 64 × 64 reference grid with the stationary target present. Use `validation/audit.py PATH_TO_SPLIT --out audit.json` to tabulate acceptance, count transitions and clutter visibility from the candidate log. A requested count measures placed scene complexity, while visible fraction measures the proportion of rays whose first hit is clutter.
+## Compact v2 training products
+
+The large RGB product supports image-only learning. The smaller supervised product contains the same RGB sequences plus dense forward optical flow, validity masks and axial depth in metres. It is nested within RGB and preserves the parent-level split. From the repository root, run the following with the verified compact v2 shard directory as CORE and a separate destination as OUT.
+
+    python tools/export_camera_products.py CORE OUT rgb
+    python tools/export_camera_products.py CORE OUT triplet100
+
+Use triplet_all to expand the entire compact dataset. For new Blender worlds, generate a compact split and materialize its fields locally:
+
+    blender -b --factory-startup --python-exit-code 1 -P generator/generate.py -- --config v2 --out my_compact --split test --scenes 100 --frames 16 --seed 931
+    python tools/materialize_render.py my_compact my_dense
+
+Displacements are (u,v) in pixels across the specified frame offset, with positive right and down. Use the corresponding valid mask when scoring flow. A scene_label of stationary includes clips in which the simulated moving target never occupied a pixel. Use simulated_condition to reconstruct the matched interventions.
+
+### Load frame pairs in PyTorch
+
+Install NumPy, Pillow and PyTorch in the environment used for training. Point the loader at the directory containing the product folders, or directly at the desired product folder. Keep each product's `clips.csv` beside its ZIP shards. Extraction is optional for other workflows; this loader reads directly from ZIP.
+
+    datasets/
+      rgb/clips.csv
+      rgb/train_matched_0000.zip
+      triplet100/clips.csv
+      triplet100/train_matched_0000.zip
+
+From the repository root:
+
+    from torch.utils.data import DataLoader
+    from smf.dataset import FlowPairs
+
+    pairs = FlowPairs("datasets", product="triplet100", split="train_matched", offset=1)
+    batch = next(iter(DataLoader(pairs, batch_size=4)))
+    images, targets = batch["rgb"], batch["flow"]
+    valid = batch["valid"]
+
+RGB products return `rgb` and `next_rgb` as float32 tensors [3,H,W] in [0,1]. Triplet products additionally return source-frame axial `depth_m` [1,H,W], `flow` [2,H,W] in pixels per interval, boolean `valid` [H,W] and uint8 `instance` [H,W]. Each sample includes the parent ID, source frame, offset and both motion labels. Use `simulated_condition="stationary"` for physically stationary training scenes or `scene_label="stationary"` for the observable stationary class. Select `test_matched` or `fixation_test_matched` for held-out evaluation. A clip of T frames provides T minus offset pairs, all within that clip.
+
+### Train a baseline
+
+These examples train a small convolutional network for one epoch and report validation mean absolute error. CUDA is selected when available. Use a fresh checkpoint path for each run.
+
+    python train_pairs.py --root datasets --task next_rgb --output runs/next_rgb.pt
+    python train_pairs.py --root datasets --task flow --output runs/flow.pt
+    python train_pairs.py --root datasets --task depth --output runs/depth.pt
+
+Next-frame prediction uses a single RGB input. Flow uses two RGB frames and scores only valid flow components. Monocular depth uses the first RGB frame and reports error in metres. The defaults use the large RGB download for next-frame prediction and the 100-parent product for supervised tasks. For a quick installation check, append `--max-batches 1 --batch-size 2`. For a longer run, set `--epochs`, `--workers` and `--batch-size` as appropriate. Offsets of 1, 3 and 9 are supported.
+
